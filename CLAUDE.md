@@ -98,3 +98,5 @@ Una tarea sólo se considera terminada cuando:
 1. `npm run backend:test` aprueba **48 / 48 tests** sin fallos.
 2. `npm run build` compila limpiamente sin errores de tipos TypeScript ni violaciones de budgets.
 3. Se documenta la modificación en el código preservando tipado estricto.
+
+@AGENTS.md

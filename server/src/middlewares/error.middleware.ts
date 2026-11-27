@@ -2,7 +2,7 @@ import { Request, Response, NextFunction } from 'express';
 import { db } from '../database/db.js';
 import crypto from 'node:crypto';
 
-export function errorHandler(err: any, req: Request, res: Response, next: NextFunction) {
+export function errorHandler(err: any, req: Request, res: Response, _next: NextFunction) {
   console.error('[Unhandled Error]', err);
   const status = err.status || 500;
   res.status(status).json({

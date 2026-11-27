@@ -33,6 +33,16 @@ export class App implements OnInit {
           if (k && k.startsWith('basetrack_')) {
             const val = localStorage.getItem(k);
             if (val && val.length > 500000) {
+              if (k === 'basetrack_master_sheet_records') {
+                try {
+                  const arr = JSON.parse(val);
+                  if (Array.isArray(arr)) {
+                    localStorage.setItem(k, JSON.stringify(arr.slice(0, 60)));
+                    console.log('[App] basetrack_master_sheet_records podado a ventana de 60 días en localStorage');
+                    continue;
+                  }
+                } catch {}
+              }
               keysToRemove.push(k);
             }
           }

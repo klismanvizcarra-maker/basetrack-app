@@ -3,8 +3,8 @@ import { HttpClient } from '@angular/common/http';
 import { Observable, tap, catchError, of, map, timeout, throwError } from 'rxjs';
 import { OfflineSyncService } from '../offline/offline-sync.service';
 import { updateGuardsCatalog, getCurrentActiveShift } from '../../shared/utils/roster.util';
-import { getRealtimeData, saveRealtimeData } from '../storage/local-store.util';
-import { getEffectiveAvatar, generateAvatarSvg } from '../../shared/utils/avatar.util';
+import { getRealtimeData, saveRealtimeData, removeRealtimeData } from '../storage/local-store.util';
+import { getEffectiveAvatar } from '../../shared/utils/avatar.util';
 import { isNetworkError, serverErrorMessage } from '../../shared/utils/http-error.util';
 
 export type PositionKey = 'SUPERVISOR' | 'SALA_CONTROL' | 'BOMBAS' | 'CICLONES_1' | 'CICLONES_2' | 'DISTRIBUIDOR' | 'DESCARGA_1' | 'DESCARGA_2' | 'MISCELANEOS' | string;
@@ -353,17 +353,8 @@ export class CrewService {
   }
 
   private loadCachedCustomPositions(): CrewPositionMeta[] {
-    if (typeof window === 'undefined' || typeof localStorage === 'undefined') return [];
-    try {
-      const cached = localStorage.getItem('basetrack_custom_positions');
-      if (cached) {
-        const parsed = JSON.parse(cached);
-        if (Array.isArray(parsed)) return parsed;
-      }
-    } catch (e) {
-      console.warn('[CrewService] Error leyendo basetrack_custom_positions:', e);
-    }
-    return [];
+    const parsed = getRealtimeData<CrewPositionMeta[]>('custom_positions', []);
+    return Array.isArray(parsed) ? parsed : [];
   }
 
   // ==========================================
@@ -807,59 +798,45 @@ export class CrewService {
   }
 
   public loadCachedSupervisorOperators(): SupervisorData[] {
-    if (typeof window !== 'undefined' && typeof localStorage !== 'undefined') {
-      try {
-        const c = localStorage.getItem('basetrack_supervisor_operators');
-        if (c) {
-          const parsed = JSON.parse(c);
-          const hasOld = Array.isArray(parsed) && parsed.some((s: any) => 
-            s.username?.startsWith('op_test_') ||
-            s.username?.startsWith('sup_g1_') ||
-            s.full_name?.includes('TEST') ||
-            s.full_name?.includes('PRUEBA')
-          );
-          if (hasOld) {
-            localStorage.removeItem('basetrack_supervisor_operators');
-            return [];
-          }
-          if (Array.isArray(parsed) && parsed.length > 0) {
-            return parsed.map((s: any) => ({
-              ...s,
-              full_name: sanitizeOfficialName(s.full_name),
-              operators: (s.operators || []).map((o: any) => ({
-                ...o,
-                operator_name: sanitizeOfficialName(o.operator_name)
-              }))
-            }));
-          }
-        }
-      } catch {}
+    const parsed = getRealtimeData<SupervisorData[]>('supervisor_operators', []);
+    if (Array.isArray(parsed) && parsed.length > 0) {
+      const hasOld = parsed.some((s: any) =>
+        s.username?.startsWith('op_test_') ||
+        s.username?.startsWith('sup_g1_') ||
+        s.full_name?.includes('TEST') ||
+        s.full_name?.includes('PRUEBA')
+      );
+      if (hasOld) {
+        removeRealtimeData('supervisor_operators');
+        return [];
+      }
+      return parsed.map((s: any) => ({
+        ...s,
+        full_name: sanitizeOfficialName(s.full_name),
+        operators: (s.operators || []).map((o: any) => ({
+          ...o,
+          operator_name: sanitizeOfficialName(o.operator_name)
+        }))
+      }));
     }
     return [];
   }
 
   private loadCachedMyOperators(): CrewMember[] {
-    if (typeof window !== 'undefined' && typeof localStorage !== 'undefined') {
-      try {
-        const c = localStorage.getItem('basetrack_my_operators');
-        if (c) {
-          const parsed = JSON.parse(c);
-          const hasOld = Array.isArray(parsed) && parsed.some((m: any) => 
-            m.name?.includes('TEST') ||
-            m.name?.includes('PRUEBA')
-          );
-          if (hasOld) {
-            localStorage.removeItem('basetrack_my_operators');
-            return [];
-          }
-          if (Array.isArray(parsed) && parsed.length > 0) {
-            return parsed.map((m: any) => ({
-              ...m,
-              name: sanitizeOfficialName(m.name)
-            }));
-          }
-        }
-      } catch {}
+    const parsed = getRealtimeData<CrewMember[]>('my_operators', []);
+    if (Array.isArray(parsed) && parsed.length > 0) {
+      const hasOld = parsed.some((m: any) =>
+        m.name?.includes('TEST') ||
+        m.name?.includes('PRUEBA')
+      );
+      if (hasOld) {
+        removeRealtimeData('my_operators');
+        return [];
+      }
+      return parsed.map((m: any) => ({
+        ...m,
+        name: sanitizeOfficialName(m.name)
+      }));
     }
     return [];
   }
@@ -869,43 +846,32 @@ export class CrewService {
                       shift === 'GUARDIA_B' ? 'G2' :
                       shift === 'GUARDIA_C' ? 'G3' :
                       shift === 'GUARDIA_D' ? 'G4' : shift;
-    if (typeof window === 'undefined' || typeof localStorage === 'undefined') {
-      this.allMembers.set([]);
-      this.crewMembers.set([]);
-      return;
-    }
-    try {
-      const cached = localStorage.getItem('basetrack_crew_members');
-      let list: CrewMember[] = [];
-      if (cached) {
-        const parsed = JSON.parse(cached);
-        const hasOldMocks = Array.isArray(parsed) && parsed.some((m: any) => 
-          m.name?.includes('TEST') ||
-          m.name?.includes('PRUEBA') ||
-          m.name?.includes('Roberto Quispe') ||
-          m.name?.includes('Marco Vel') ||
-          m.name?.toLowerCase().includes('marck')
-        );
-        if (Array.isArray(parsed) && !hasOldMocks) {
-          list = parsed.map((m: any) => ({
-            ...m,
-            name: sanitizeOfficialName(m.name),
-            shift_code: m.shift_code === 'GUARDIA_A' ? 'G1' :
-                        m.shift_code === 'GUARDIA_B' ? 'G2' :
-                        m.shift_code === 'GUARDIA_C' ? 'G3' :
-                        m.shift_code === 'GUARDIA_D' ? 'G4' : (m.shift_code || 'G1')
-          }));
-        } else {
-          list = [];
-          localStorage.removeItem('basetrack_crew_members');
-        }
+    const parsed = getRealtimeData<CrewMember[]>('crew_members', []);
+    let list: CrewMember[] = [];
+    if (Array.isArray(parsed) && parsed.length > 0) {
+      const hasOldMocks = parsed.some((m: any) =>
+        m.name?.includes('TEST') ||
+        m.name?.includes('PRUEBA') ||
+        m.name?.includes('Roberto Quispe') ||
+        m.name?.includes('Marco Vel') ||
+        m.name?.toLowerCase().includes('marck')
+      );
+      if (!hasOldMocks) {
+        list = parsed.map((m: any) => ({
+          ...m,
+          name: sanitizeOfficialName(m.name),
+          shift_code: m.shift_code === 'GUARDIA_A' ? 'G1' :
+                      m.shift_code === 'GUARDIA_B' ? 'G2' :
+                      m.shift_code === 'GUARDIA_C' ? 'G3' :
+                      m.shift_code === 'GUARDIA_D' ? 'G4' : (m.shift_code || 'G1')
+        }));
+      } else {
+        list = [];
+        removeRealtimeData('crew_members');
       }
-      this.allMembers.set(list);
-      this.crewMembers.set(normShift ? list.filter(m => m.shift_code === normShift) : list);
-    } catch {
-      this.allMembers.set([]);
-      this.crewMembers.set([]);
     }
+    this.allMembers.set(list);
+    this.crewMembers.set(normShift ? list.filter(m => m.shift_code === normShift) : list);
   }
 
   private loadCachedAssignments(date: string, shiftCode: string, shiftType: string): void {
@@ -975,7 +941,7 @@ export class CrewService {
     const usedStaffIds = new Set<string>();
 
     const findStaff = (role: string): CrewMember => {
-      let found = activeShiftStaff.find(m => !usedStaffIds.has(m.id) && (m.primary_role === role || m.primary_role === 'OPERADOR_' + role));
+      const found = activeShiftStaff.find(m => !usedStaffIds.has(m.id) && (m.primary_role === role || m.primary_role === 'OPERADOR_' + role));
       if (found) {
         usedStaffIds.add(found.id);
         return found;
@@ -1145,7 +1111,7 @@ export class CrewService {
   }
 
   public getAssignedOperatorForPosition(positionKey: string, shiftCode?: string): CrewMember | undefined {
-    const raw = shiftCode || (typeof localStorage !== 'undefined' ? localStorage.getItem('basetrack_active_shift') : null) || 'G1';
+    const raw = shiftCode || getRealtimeData<string | null>('active_shift', null) || 'G1';
     const normShift = raw === 'GUARDIA_A' ? 'G1' :
                       raw === 'GUARDIA_B' ? 'G2' :
                       raw === 'GUARDIA_C' ? 'G3' :
@@ -1181,7 +1147,7 @@ export class CrewService {
   }
 
   public getActiveSupervisorForShift(shiftCode?: string): CrewMember | undefined {
-    const raw = shiftCode || (typeof localStorage !== 'undefined' ? localStorage.getItem('basetrack_active_shift') : null) || 'G1';
+    const raw = shiftCode || getRealtimeData<string | null>('active_shift', null) || 'G1';
     const normShift = raw === 'GUARDIA_A' ? 'G1' :
                       raw === 'GUARDIA_B' ? 'G2' :
                       raw === 'GUARDIA_C' ? 'G3' :

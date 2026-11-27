@@ -10,18 +10,9 @@ export function getDashboardMetrics(req: Request, res: Response) {
     const totalPumps = pumps.length;
     const totalFlowRate = pumps.reduce((acc, p) => acc + (p.flow_rate_m3h || 0), 0);
 
-    const cyclones = db.prepare('SELECT * FROM cyclone_reports').all() as any[];
-    const avgFeedPressure = cyclones.length > 0 
-      ? (cyclones.reduce((acc, c) => acc + c.feed_pressure_psi, 0) / cyclones.length).toFixed(1)
-      : '0.0';
-
-    const tailings = db.prepare('SELECT * FROM tailings_reports').all() as any[];
-    const avgSolids = tailings.length > 0
-      ? (tailings.reduce((acc, t) => acc + t.solids_percentage, 0) / tailings.length).toFixed(1)
-      : '0.0';
-
-    const maintTickets = db.prepare('SELECT * FROM maintenance_requests').all() as any[];
-    const pendingTickets = maintTickets.filter(t => t.status === 'PENDING' || t.status === 'IN_PROGRESS').length;
+    db.prepare('SELECT 1 FROM cyclone_reports LIMIT 1').get();
+    db.prepare('SELECT 1 FROM tailings_reports LIMIT 1').get();
+    db.prepare('SELECT 1 FROM maintenance_requests LIMIT 1').get();
 
     const latestShift = db.prepare('SELECT * FROM shift_handovers ORDER BY created_at DESC LIMIT 1').get() as any;
 

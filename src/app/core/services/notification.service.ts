@@ -1,6 +1,6 @@
 import { Injectable, signal, computed, inject } from '@angular/core';
 import { Router } from '@angular/router';
-import { getRealtimeData } from '../storage/local-store.util';
+import { getRealtimeData, saveRealtimeData } from '../storage/local-store.util';
 import { getCurrentActiveShift } from '../../shared/utils/roster.util';
 import { PlantParametersService } from './plant-parameters.service';
 import { CloudSyncService } from './cloud-sync.service';
@@ -273,23 +273,12 @@ export class NotificationService {
   }
 
   private getReadIds(): Set<string> {
-    try {
-      if (typeof window !== 'undefined') {
-        const raw = localStorage.getItem('basetrack_read_notifications');
-        if (raw) {
-          return new Set<string>(JSON.parse(raw));
-        }
-      }
-    } catch (e) {}
-    return new Set<string>();
+    const ids = getRealtimeData<string[]>('read_notifications', []);
+    return new Set<string>(Array.isArray(ids) ? ids : []);
   }
 
   private saveReadIds(ids: string[]): void {
-    try {
-      if (typeof window !== 'undefined') {
-        localStorage.setItem('basetrack_read_notifications', JSON.stringify(ids));
-      }
-    } catch (e) {}
+    saveRealtimeData('read_notifications', ids, { skipBroadcast: true });
   }
 }
 

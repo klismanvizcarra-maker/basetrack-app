@@ -9,12 +9,14 @@
     "build": "node scripts/generate-version.mjs && ng build",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
+    "lint": "eslint .",
     "backend:install": "npm --prefix server install",
     "backend:seed": "npm --prefix server run seed",
     "backend:test": "npm --prefix server run test",
+    "backend:typecheck": "npm --prefix server run build",
     "backend:backup": "npm --prefix server run backup",
     "backend:dev": "npm --prefix server run dev",
-    "verify": "npm run backend:test && npm run build",
+    "verify": "npm run lint && npm run backend:typecheck && npm run backend:test && npm test -- --watch=false && npm run build",
     "deploy": "vercel --prod",
     "sync": "git add . && git commit -m \"Actualizacion automatica BASETRACK\" && git push",
     "claude": "npx @anthropic-ai/claude-code"
@@ -38,7 +40,12 @@
     "@angular/build": "^22.1.8",
     "@angular/cli": "^22.1.8",
     "@angular/compiler-cli": "^22.1.0",
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.15.0",
+    "jsdom": "^31.0.1",
     "prettier": "^3.5.0",
-    "typescript": "~6.0.2"
+    "typescript": "~6.0.2",
+    "typescript-eslint": "^8.74.0",
+    "vitest": "^4.1.12"
   }
 }

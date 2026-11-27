@@ -33,7 +33,7 @@ const JWT_EXPIRES_IN = '24h';
 export interface TokenPayload {
   userId: string;
   username: string;
-  role: 'ADMIN' | 'SUPERVISOR' | 'OPERATOR' | 'OPERADOR';
+  role: 'ADMIN' | 'SUPERVISOR' | 'OPERATOR' | 'OPERADOR' | 'MAINTENANCE';
   shift: string;
   fullName: string;
   /** Debe coincidir con users.token_version; al incrementarlo se invalidan los tokens emitidos antes */

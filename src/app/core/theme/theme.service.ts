@@ -184,8 +184,8 @@ export class ThemeService {
   }
 
   private getOriginCoordinates(origin?: MouseEvent | ThemeToggleOrigin): { x: number; y: number } {
-    let x = typeof window !== 'undefined' ? window.innerWidth / 2 : 0;
-    let y = typeof window !== 'undefined' ? window.innerHeight / 2 : 0;
+    const x = typeof window !== 'undefined' ? window.innerWidth / 2 : 0;
+    const y = typeof window !== 'undefined' ? window.innerHeight / 2 : 0;
 
     if (!origin) {
       return { x, y };

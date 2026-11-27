@@ -372,7 +372,7 @@ export class AuthService {
 
     const registry = getRealtimeData<Record<string, User>>('users_registry', INITIAL_USERS_REGISTRY);
     const regUser = registry[stored.username.toLowerCase()];
-    let user = regUser ? { ...stored, ...regUser } : stored;
+    const user = regUser ? { ...stored, ...regUser } : stored;
 
     if (user) {
       const uLower = (user.username || '').toLowerCase();

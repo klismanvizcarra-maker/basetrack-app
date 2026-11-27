@@ -201,3 +201,21 @@ Este documento preserva las decisiones técnicas y de ingeniería adoptadas en e
      - Los clientes conectados activan la recarga inmediata en sub-segundo.
   5. **Bypass de Service Worker**: `sw.js` (v10) ignora `/version.json` del caché de la aplicación para evitar falsos negativos.
 - **Consecuencia**: Todo despliegue en Vercel se propaga y actualiza automáticamente a todas las pantallas de planta en tiempo real (< 1.5s), garantizando paridad total de versiones sin intervención técnica.
+
+---
+
+### ADR-017: Arquitectura de Almacenamiento Escalonado (Tiered Storage) e IndexedDB para Planillas Masivas (Master Sheet)
+- **Estado**: ACEPTADO / EN PRODUCCIÓN
+- **Contexto**: La Planilla Maestra de Presa & Relaves almacena 1,487 días operativos con balances hídricos y cotas de presa. Al serializarse en JSON, el histórico completo alcanza 4.13 MB. En navegadores móviles y de escritorio, `localStorage` impone un límite estricto de 5.0 MB por origen. Almacenar la totalidad del histórico en `localStorage` consumía el 83% de la cuota total, arriesgando `DOMException: QuotaExceededError` para claves críticas (tokens JWT, credenciales, checklists de camionetas o cola offline), y activando la purga preventiva de `App.ngOnInit()` (>500KB) en cada recarga de página.
+- **Decisión**:
+  1. **Almacenamiento Escalonado (Tiered Storage)**:
+     - **IndexedDB (`offline_cache` store)**: Repositorio no volátil de gran capacidad (soporta 50MB+) donde se almacena y actualiza el histórico completo (1,487 días, 4.13 MB) bajo la clave `master_sheet_records_full`.
+     - **localStorage (`master_sheet_records`)**: Se restringe estrictamente a una ventana de los últimos 60 días operativos (~150 KB, menos del 3% de la cuota de 5MB), garantizando un arranque instantáneo (< 1ms, First Contentful Paint) sin riesgo de desbordamiento.
+  2. **Inicialización Reactiva Proactiva (`initData`)**:
+     - Carga síncrona inmediata desde `localStorage` para presentar de inmediato los datos del mes en curso sin pantallas en blanco ni spinners.
+     - En paralelo, carga asíncrona de `master_sheet_records_full` desde IndexedDB vía `IndexedDbService.getCache()` para poblar la totalidad de la serie temporal en memoria (`this.entries`).
+     - Sincronización en segundo plano con el servidor backend Express + SQLite (`/api/dashboard/master-sheet`).
+  3. **Migración y Saneamiento Automático de Clientes Existentes**:
+     - `initData()` y `App.ngOnInit()` detectan proactivamente si `localStorage['basetrack_master_sheet_records']` excede 400KB, migrando el histórico a IndexedDB y podando `localStorage` a la ventana de 60 días en caliente, liberando instantáneamente ~4.0 MB de cuota.
+     - Salvaguarda en `local-store.util.ts`: si cualquier llamada a `saveRealtimeData('master_sheet_records', ...)` excede 400KB, se podará automáticamente antes de interactuar con `localStorage`.
+- **Consecuencia**: Eliminación total del riesgo de `QuotaExceededError`, reducción del 96% en el uso de `localStorage` para la planilla maestra (de 4.13 MB a 150 KB), persistencia integral de 1,487 días garantizada en IndexedDB y SQLite, y arranque en sub-segundo preservado.

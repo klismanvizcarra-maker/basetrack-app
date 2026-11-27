@@ -171,3 +171,17 @@ Este documento contiene los errores sutiles, condiciones de carrera y trampas de
   1. Respetar prioritariamente el campo estructurado `t.specialty` asignado al crear el ticket.
   2. Evaluar primero las disciplinas específicas (`LUBRICACION`, `INSTRUMENTACION`, `ELECTRICIDAD`) antes de Mecánica.
   3. Delimitar estrictamente el tag de bombas con límites de palabra o dígitos (`\bpu\d+|\bpu-\d+` o `\bpp[-_]?\d+`) para que jamás haga match con palabras en español como "pulpa" o "impulsor".
+
+---
+
+### Gotcha #16: Saturación de Cuota de 5MB en `localStorage` por Planillas Históricas Extensas (Master Sheet)
+- **Síntoma**: Fallos silenciosos de guardado en `localStorage`, advertencias de `QuotaExceededError`, o pérdida recurrente de la planilla maestra al recargar la página.
+- **Causa Raíz**: La Planilla Maestra de Presa & Relaves contiene 1,487 días operativos que totalizan 4.13 MB en JSON. Al almacenarse directamente en `localStorage['basetrack_master_sheet_records']`:
+  1. Ocupaba el 83% del límite de 5.0 MB que imponen los navegadores por origen.
+  2. Al superar 500KB, la guarda de `App.ngOnInit()` lo purgaba automáticamente en cada refresco de página para evitar que el navegador se congele.
+  3. Bloqueaba el guardado de claves críticas adyacentes (tokens JWT, credenciales y colas de sincronización offline).
+- **Solución Obligatoria**:
+  1. Implementar almacenamiento escalonado (*Tiered Storage*): persistir el histórico completo (1,487 días) exclusivamente en **IndexedDB** (`offline_cache` store vía `IndexedDbService`).
+  2. En `localStorage`, guardar únicamente una ventana de los últimos 60 días operativos (~150 KB), la cual inicia en < 1ms y nunca excede los 500KB.
+  3. En `local-store.util.ts`: interceptar escrituras masivas de `basetrack_master_sheet_records` (> 400KB) recortándolas antes de llamar a `localStorage.setItem()`.
+  4. En `App.ngOnInit()`: no purgar `basetrack_master_sheet_records` si excede 500KB, sino recortarla a 60 días en caliente preservando el arranque instantáneo.

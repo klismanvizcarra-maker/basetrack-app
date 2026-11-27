@@ -329,49 +329,44 @@ export class AdminComponent implements OnInit, OnDestroy {
   }
 
   loadFromStorage(): void {
-    if (typeof localStorage !== 'undefined') {
-      try {
-        const storedUsers = localStorage.getItem('basetrack_admin_users');
-        if (storedUsers) {
-          const parsed = JSON.parse(storedUsers);
-          const hasOldMockUsers = Array.isArray(parsed) && parsed.some((u: any) => 
-            u.username === 'KlismanV' || 
-            u.username === 'CarlosP' || 
-            u.username === 'WalterQ' || 
-            u.username === 'admin' || 
-            u.username === 'supervisor_a' ||
-            u.username?.startsWith('op_test_') ||
-            u.full_name?.includes('TEST') ||
-            u.full_name?.includes('PRUEBA') ||
-            (u.email && u.email.includes('@test.com'))
+    try {
+      const parsed = getRealtimeData<UserItem[] | null>('admin_users', null);
+      if (Array.isArray(parsed)) {
+        const hasOldMockUsers = parsed.some((u: any) =>
+          u.username === 'KlismanV' ||
+          u.username === 'CarlosP' ||
+          u.username === 'WalterQ' ||
+          u.username === 'admin' ||
+          u.username === 'supervisor_a' ||
+          u.username?.startsWith('op_test_') ||
+          u.full_name?.includes('TEST') ||
+          u.full_name?.includes('PRUEBA') ||
+          (u.email && u.email.includes('@test.com'))
+        );
+        const marckExists = parsed.some((u: any) => u.username === 'Marckv');
+        if (!hasOldMockUsers && marckExists) {
+          this.users = parsed.filter((u: any) =>
+            !u.username?.startsWith('op_test_') &&
+            !u.full_name?.includes('TEST') &&
+            !u.full_name?.includes('PRUEBA') &&
+            (u.username === 'Marckv' || u.role !== 'ADMIN')
           );
-          const marckExists = Array.isArray(parsed) && parsed.some((u: any) => u.username === 'Marckv');
-          if (Array.isArray(parsed) && !hasOldMockUsers && marckExists) {
-            this.users = parsed.filter((u: any) => 
-              !u.username?.startsWith('op_test_') &&
-              !u.full_name?.includes('TEST') &&
-              !u.full_name?.includes('PRUEBA') &&
-              (u.username === 'Marckv' || u.role !== 'ADMIN')
-            );
-          } else {
-            this.users = [...DEFAULT_USERS];
-            localStorage.setItem('basetrack_admin_users', JSON.stringify(DEFAULT_USERS));
-          }
         } else {
           this.users = [...DEFAULT_USERS];
-          localStorage.setItem('basetrack_admin_users', JSON.stringify(DEFAULT_USERS));
+          saveRealtimeData('admin_users', DEFAULT_USERS, { skipBroadcast: true });
         }
-      } catch (e) {
-        console.warn('Error reading from storage', e);
+      } else {
+        this.users = [...DEFAULT_USERS];
+        saveRealtimeData('admin_users', DEFAULT_USERS, { skipBroadcast: true });
       }
+    } catch (e) {
+      console.warn('Error reading from storage', e);
     }
   }
 
   restoreDefaults(): void {
     this.users = [...DEFAULT_USERS];
-    if (typeof localStorage !== 'undefined') {
-      localStorage.setItem('basetrack_admin_users', JSON.stringify(this.users));
-    }
+    saveRealtimeData('admin_users', this.users, { skipBroadcast: true });
   }
 
   loadUsers(): void {

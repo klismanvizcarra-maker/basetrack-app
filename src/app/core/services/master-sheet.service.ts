@@ -12,11 +12,14 @@ import {
   resolveColumns
 } from '../models/master-sheet.columns';
 import { getRealtimeData, saveRealtimeData } from '../storage/local-store.util';
+import { IndexedDbService } from '../storage/indexed-db.service';
 import { getApiBaseUrl } from '../constants/api.config';
 import { siteToday } from '../../shared/utils/site-date.util';
 import { catchError, firstValueFrom, of, timeout } from 'rxjs';
 
 const STORAGE_KEY = 'master_sheet_records';
+const STORAGE_KEY_FULL = 'master_sheet_records_full';
+const LOCAL_STORAGE_WINDOW_DAYS = 60; // Ventana rápida en localStorage (~150KB), el histórico completo (4MB+) reside en IndexedDB
 
 /** Registro extraído de la planilla junto con los campos que venían vacíos en el archivo. */
 interface ParsedRow {
@@ -35,6 +38,7 @@ export interface ImportRowIssue {
 })
 export class MasterSheetService {
   private http = inject(HttpClient);
+  private idb = inject(IndexedDbService);
 
   // Reactive state signals
   public entries = signal<MasterSheetEntry[]>([]);
@@ -161,17 +165,54 @@ export class MasterSheetService {
   }
 
   /**
-   * Initializes master sheet data from the local cache (real records only, never synthetic seed data).
+   * Initializes master sheet data from hybrid storage:
+   * 1. Sincrónicamente desde localStorage: los últimos 60 días para renderizado instantáneo (<1ms, First Contentful Paint).
+   * 2. Asincrónicamente desde IndexedDB: el histórico completo (1,487 días, 4MB+) sin saturar la cuota de 5MB de localStorage.
+   * 3. Sincronización en segundo plano con el servidor SQLite.
    */
   public initData(): void {
-    const stored = getRealtimeData<MasterSheetEntry[]>(STORAGE_KEY, []);
-    if (stored && Array.isArray(stored) && stored.length > 0) {
-      this.entries.set(stored);
-      this.selectedDate.set(stored[0].fecha);
+    // Migración proactiva: si localStorage contiene datos históricos sobredimensionados (>400KB),
+    // aseguramos su resguardo en IndexedDB y recortamos localStorage a la ventana de 60 días.
+    if (typeof localStorage !== 'undefined') {
+      try {
+        const raw = localStorage.getItem(`basetrack_${STORAGE_KEY}`);
+        if (raw && raw.length > 400_000) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > LOCAL_STORAGE_WINDOW_DAYS) {
+            this.idb.setCache(STORAGE_KEY_FULL, parsed).catch(() => {});
+            const windowed = parsed.slice(0, LOCAL_STORAGE_WINDOW_DAYS);
+            localStorage.setItem(`basetrack_${STORAGE_KEY}`, JSON.stringify(windowed));
+            console.log(`[MasterSheet] Cuota protegida: localStorage reducido de ${(raw.length / 1024 / 1024).toFixed(2)} MB a ${(JSON.stringify(windowed).length / 1024).toFixed(1)} KB`);
+          }
+        }
+      } catch (e) {
+        console.warn('[MasterSheet] Error en migración proactiva de cuota:', e);
+      }
+    }
+
+    // 1. Carga inmediata síncrona de los últimos 60 días desde localStorage
+    const storedWindow = getRealtimeData<MasterSheetEntry[]>(STORAGE_KEY, []);
+    if (storedWindow && Array.isArray(storedWindow) && storedWindow.length > 0) {
+      this.entries.set(storedWindow);
+      this.selectedDate.set(storedWindow[0].fecha);
       this.lastUpdated.set(new Date());
     }
 
-    // Background sync with server
+    // 2. Carga asíncrona del histórico completo desde IndexedDB (sin límites de 5MB)
+    this.idb.getCache<MasterSheetEntry[]>(STORAGE_KEY_FULL).then(fullHistory => {
+      if (fullHistory && Array.isArray(fullHistory) && fullHistory.length > 0) {
+        if (fullHistory.length >= this.entries().length) {
+          this.entries.set(fullHistory);
+          if (!this.selectedDate() || !fullHistory.some(e => e.fecha === this.selectedDate())) {
+            this.selectedDate.set(fullHistory[0].fecha);
+          }
+        }
+      }
+    }).catch(err => {
+      console.warn('[MasterSheet] Error cargando histórico desde IndexedDB:', err);
+    });
+
+    // 3. Background sync con el servidor
     this.fetchServerRecords();
   }
 
@@ -446,7 +487,12 @@ export class MasterSheetService {
       this.selectedDate.set(extractedEntries[0].fecha);
       this.lastUpdated.set(new Date());
 
-      saveRealtimeData(STORAGE_KEY, updatedList);
+      // Guardar en arquitectura híbrida:
+      // (a) Histórico completo en IndexedDB (sin límites de 5MB)
+      await this.idb.setCache(STORAGE_KEY_FULL, updatedList);
+      // (b) Ventana reciente de 60 días en localStorage para arranque instantáneo (<150KB)
+      const recentWindow = updatedList.slice(0, LOCAL_STORAGE_WINDOW_DAYS);
+      saveRealtimeData(STORAGE_KEY, recentWindow);
       // Solo se envían los registros validados de este archivo (el servidor ya tiene el resto)
       const serverResult = await this.syncToServer(extractedEntries);
 
@@ -500,8 +546,8 @@ export class MasterSheetService {
     if (!filename) return null;
     const match = filename.match(/(\d{1,2})[-_.](\d{1,2})[-_.](\d{2,4})/);
     if (!match) return null;
-    let day = parseInt(match[1], 10);
-    let month = parseInt(match[2], 10);
+    const day = parseInt(match[1], 10);
+    const month = parseInt(match[2], 10);
     let year = parseInt(match[3], 10);
     if (year < 100) year += 2000;
     if (day > 31 || month > 12) return null;
@@ -959,8 +1005,16 @@ export class MasterSheetService {
             this.selectedDate.set(merged[0].fecha);
           }
           this.lastUpdated.set(new Date());
-          // ADR-015: cachear un GET nunca debe emitirse como cambio local
-          saveRealtimeData(STORAGE_KEY, merged, { skipBroadcast: true });
+
+          // Persistir histórico completo en IndexedDB (sin límites de 5MB)
+          this.idb.setCache(STORAGE_KEY_FULL, merged).catch(err => {
+            console.warn('[MasterSheet] Error persistiendo histórico en IndexedDB:', err);
+          });
+
+          // ADR-015: cachear un GET nunca debe emitirse como cambio local.
+          // Guardar únicamente la ventana reciente de 60 días (~150KB) en localStorage para proteger la cuota de 5MB.
+          const recentWindow = merged.slice(0, LOCAL_STORAGE_WINDOW_DAYS);
+          saveRealtimeData(STORAGE_KEY, recentWindow, { skipBroadcast: true });
         }
       }
     });

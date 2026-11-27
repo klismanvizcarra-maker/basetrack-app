@@ -467,7 +467,7 @@ export function closePumpShift(req: AuthenticatedRequest, res: Response) {
     const notes = req.body.notes || null;
     const closed_by = req.user?.fullName || req.user?.username || 'Operador de Turno';
 
-    let sheetRow = db.prepare(`
+    const sheetRow = db.prepare(`
       SELECT * FROM pump_station_sheets 
       WHERE report_date = ? AND shift_code = ?
     `).get(report_date, shift_code) as any;

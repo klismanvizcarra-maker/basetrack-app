@@ -5,11 +5,13 @@ import http from 'node:http';
 import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import crypto from 'node:crypto';
 import { initDatabase } from './database/db.js';
 import { seed } from './database/seed.js';
 import { apiRouter } from './routes/index.js';
 import { errorHandler } from './middlewares/error.middleware.js';
 import { initWebSocketServer } from './websocket/ws.js';
+import { logger } from './utils/logger.js';
 
 dotenv.config();
 
@@ -89,12 +91,14 @@ app.use('/api/auth/login', authRateLimiter);
 app.use(express.json({ limit: '15mb' }));
 app.use(express.urlencoded({ extended: true, limit: '15mb' }));
 
-// Request logging middleware
+// Request logging middleware with correlation ID
 app.use((req, res, next) => {
   const start = Date.now();
+  const requestId = req.headers['x-request-id']?.toString() || crypto.randomUUID().slice(0, 8);
+  res.setHeader('X-Request-Id', requestId);
   res.on('finish', () => {
     const duration = Date.now() - start;
-    console.log(`[HTTP] ${req.method} ${req.originalUrl} - ${res.statusCode} (${duration}ms)`);
+    logger.http(req.method, req.originalUrl, res.statusCode, duration, requestId);
   });
   next();
 });

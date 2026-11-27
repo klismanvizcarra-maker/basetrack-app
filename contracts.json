@@ -1,0 +1,577 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "version": "1.0.0",
+  "title": "BASETRACK APP - API Contracts Specification",
+  "description": "Contrato formal de integración API y DTOs entre backend Express + SQLite WAL y cliente Angular 22 PWA",
+  "baseUrl": "/api",
+  "endpoints": [
+    {
+      "id": "health-check",
+      "method": "GET",
+      "path": "/health",
+      "summary": "Verificar estado del servidor API y SQLite WAL",
+      "auth": false,
+      "request": {},
+      "responses": {
+        "200": {
+          "description": "Servidor operativo",
+          "body": {
+            "status": "string (online)",
+            "timestamp": "string (iso8601)",
+            "service": "string",
+            "database": "string"
+          }
+        }
+      }
+    },
+    {
+      "id": "auth-login",
+      "method": "POST",
+      "path": "/auth/login",
+      "summary": "Autenticación por username o DNI oficial (rate-limited 20/5m)",
+      "auth": false,
+      "request": {
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "username": "string (username o DNI)",
+          "password": "string"
+        }
+      },
+      "responses": {
+        "200": {
+          "description": "Autenticación exitosa",
+          "body": {
+            "success": "boolean",
+            "token": "string (jwt)",
+            "user": {
+              "id": "string (uuid)",
+              "username": "string",
+              "role": "ADMIN | SUPERVISOR | OPERATOR | OPERADOR | MAINTENANCE",
+              "shift": "string (G1-G4 | ADMIN | GENERAL)",
+              "fullName": "string"
+            }
+          }
+        },
+        "401": {
+          "description": "Credenciales inválidas",
+          "body": {
+            "success": "boolean (false)",
+            "message": "string"
+          }
+        }
+      }
+    },
+    {
+      "id": "auth-me",
+      "method": "GET",
+      "path": "/auth/me",
+      "summary": "Obtener perfil del usuario autenticado",
+      "auth": true,
+      "request": {
+        "headers": {
+          "Authorization": "Bearer <token>"
+        }
+      },
+      "responses": {
+        "200": {
+          "description": "Perfil recuperado",
+          "body": {
+            "success": "boolean",
+            "user": {
+              "id": "string",
+              "username": "string",
+              "role": "string",
+              "shift": "string",
+              "fullName": "string"
+            }
+          }
+        },
+        "401": {
+          "description": "Token inválido, expirado o revocado",
+          "body": {
+            "success": "boolean (false)",
+            "message": "string"
+          }
+        }
+      }
+    },
+    {
+      "id": "auth-permissions",
+      "method": "GET",
+      "path": "/auth/permissions",
+      "summary": "Obtener matriz de permisos efectivos del usuario autenticado",
+      "auth": true,
+      "request": {
+        "headers": {
+          "Authorization": "Bearer <token>"
+        }
+      },
+      "responses": {
+        "200": {
+          "description": "Permisos efectivos resueltos",
+          "body": {
+            "success": "boolean",
+            "permissions": "object (Record<PermissionKey, boolean>)"
+          }
+        }
+      }
+    },
+    {
+      "id": "dashboard-master-sheet-get",
+      "method": "GET",
+      "path": "/dashboard/master-sheet",
+      "summary": "Obtener registros de la Planilla Maestra de Presa & Relaves",
+      "auth": true,
+      "request": {
+        "headers": {
+          "Authorization": "Bearer <token>"
+        }
+      },
+      "responses": {
+        "200": {
+          "description": "Listado histórico de planilla maestra",
+          "body": {
+            "success": "boolean",
+            "data": "array<MasterSheetEntry>"
+          }
+        }
+      }
+    },
+    {
+      "id": "dashboard-master-sheet-post",
+      "method": "POST",
+      "path": "/dashboard/master-sheet",
+      "summary": "Guardar lote de registros en la Planilla Maestra (requiere CAN_RECORD_DATA)",
+      "auth": true,
+      "request": {
+        "headers": {
+          "Authorization": "Bearer <token>",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "entries": "array<MasterSheetEntry>"
+        }
+      },
+      "responses": {
+        "200": {
+          "description": "Registros persistidos",
+          "body": {
+            "success": "boolean",
+            "count": "number"
+          }
+        }
+      }
+    },
+    {
+      "id": "pumps-operational-sheet-get",
+      "method": "GET",
+      "path": "/pumps/operational-sheet",
+      "summary": "Obtener planilla operativa diaria de las 24 bombas (Sentina, Intermedia, Torre 5)",
+      "auth": true,
+      "request": {
+        "headers": {
+          "Authorization": "Bearer <token>"
+        }
+      },
+      "responses": {
+        "200": {
+          "description": "Planilla de bombeo por fecha/guardia",
+          "body": {
+            "success": "boolean",
+            "data": "object (PumpOperationalSheet)"
+          }
+        }
+      }
+    },
+    {
+      "id": "pumps-operational-sheet-post",
+      "method": "POST",
+      "path": "/pumps/operational-sheet",
+      "summary": "Guardar planilla operativa de bombas (requiere CAN_RECORD_DATA)",
+      "auth": true,
+      "request": {
+        "headers": {
+          "Authorization": "Bearer <token>",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "report_date": "string (YYYY-MM-DD)",
+          "shift_code": "G1 | G2 | G3 | G4",
+          "sentina_pumps": "array",
+          "intermedia_pumps": "array",
+          "torre5_pumps": "array"
+        }
+      },
+      "responses": {
+        "200": {
+          "description": "Planilla guardada",
+          "body": {
+            "success": "boolean"
+          }
+        }
+      }
+    },
+    {
+      "id": "pumps-shift-closure",
+      "method": "POST",
+      "path": "/pumps/shift-closure",
+      "summary": "Registrar cierre de turno oficial de bombas y disponibilidad",
+      "auth": true,
+      "request": {
+        "headers": {
+          "Authorization": "Bearer <token>",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "report_date": "string (YYYY-MM-DD)",
+          "shift_code": "G1 | G2 | G3 | G4",
+          "shift_type": "DIA | NOCHE"
+        }
+      },
+      "responses": {
+        "201": {
+          "description": "Cierre de turno registrado",
+          "body": {
+            "success": "boolean",
+            "id": "string"
+          }
+        }
+      }
+    },
+    {
+      "id": "cyclones-samples-get",
+      "method": "GET",
+      "path": "/cyclones/station-samples",
+      "summary": "Listar muestras horarias de 1ra y 2da estación de ciclones",
+      "auth": true,
+      "request": {
+        "headers": {
+          "Authorization": "Bearer <token>"
+        }
+      },
+      "responses": {
+        "200": {
+          "description": "Muestras y promedios metalúrgicos",
+          "body": {
+            "success": "boolean",
+            "data": "array<CycloneStationSample>"
+          }
+        }
+      }
+    },
+    {
+      "id": "cyclones-samples-post",
+      "method": "POST",
+      "path": "/cyclones/station-samples",
+      "summary": "Registrar muestra horaria de ciclones (% sólidos y % -200M)",
+      "auth": true,
+      "request": {
+        "headers": {
+          "Authorization": "Bearer <token>",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "station": "string",
+          "sample_time": "string",
+          "battery_tag": "string",
+          "solids_feed": "number",
+          "solids_of": "number",
+          "solids_uf": "number",
+          "mesh200_feed": "number",
+          "mesh200_of": "number",
+          "mesh200_uf": "number"
+        }
+      },
+      "responses": {
+        "201": {
+          "description": "Muestra registrada",
+          "body": {
+            "success": "boolean",
+            "data": "object"
+          }
+        }
+      }
+    },
+    {
+      "id": "tailings-get",
+      "method": "GET",
+      "path": "/tailings",
+      "summary": "Listar reportes de descarga de relaves y monitoreo de presa",
+      "auth": true,
+      "request": {
+        "headers": {
+          "Authorization": "Bearer <token>"
+        }
+      },
+      "responses": {
+        "200": {
+          "description": "Listado de reportes de relaves",
+          "body": {
+            "success": "boolean",
+            "count": "number",
+            "data": "array<TailingsReport>"
+          }
+        }
+      }
+    },
+    {
+      "id": "tailings-post",
+      "method": "POST",
+      "path": "/tailings",
+      "summary": "Registrar lectura de descarga de relaves, borde libre y piezómetros",
+      "auth": true,
+      "request": {
+        "headers": {
+          "Authorization": "Bearer <token>",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "station_tag": "string",
+          "pumping_line_status": "NORMAL | ALERT | RESTRICTED",
+          "flow_rate_m3h": "number",
+          "solids_percentage": "number (0-100)",
+          "dam_level_meters": "number",
+          "freeboard_meters": "number",
+          "piezometer_kpa": "number",
+          "turbidity_ntu": "number"
+        }
+      },
+      "responses": {
+        "201": {
+          "description": "Reporte registrado",
+          "body": {
+            "success": "boolean",
+            "id": "string (uuid)"
+          }
+        }
+      }
+    },
+    {
+      "id": "maintenance-get",
+      "method": "GET",
+      "path": "/maintenance",
+      "summary": "Listar órdenes de trabajo CMMS",
+      "auth": true,
+      "request": {
+        "headers": {
+          "Authorization": "Bearer <token>"
+        }
+      },
+      "responses": {
+        "200": {
+          "description": "Listado de OTs",
+          "body": {
+            "success": "boolean",
+            "data": "array<MaintenanceTicket>"
+          }
+        }
+      }
+    },
+    {
+      "id": "maintenance-post",
+      "method": "POST",
+      "path": "/maintenance",
+      "summary": "Crear orden de trabajo CMMS (bloquea bomba si aplica)",
+      "auth": true,
+      "request": {
+        "headers": {
+          "Authorization": "Bearer <token>",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "equipment_tag": "string",
+          "priority": "LOW | MEDIUM | HIGH | CRITICAL",
+          "description": "string"
+        }
+      },
+      "responses": {
+        "201": {
+          "description": "OT creada",
+          "body": {
+            "success": "boolean",
+            "id": "string"
+          }
+        }
+      }
+    },
+    {
+      "id": "shift-handover-get",
+      "method": "GET",
+      "path": "/shift-handover",
+      "summary": "Listar actas de relevo de guardia 8x8",
+      "auth": true,
+      "request": {
+        "headers": {
+          "Authorization": "Bearer <token>"
+        }
+      },
+      "responses": {
+        "200": {
+          "description": "Actas de relevo",
+          "body": {
+            "success": "boolean",
+            "data": "array<ShiftHandover>"
+          }
+        }
+      }
+    },
+    {
+      "id": "shift-handover-post",
+      "method": "POST",
+      "path": "/shift-handover",
+      "summary": "Crear acta de relevo de guardia (requiere CAN_CLOSE_SHIFT)",
+      "auth": true,
+      "request": {
+        "headers": {
+          "Authorization": "Bearer <token>",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "shift_code": "G1 | G2 | G3 | G4",
+          "date": "string (YYYY-MM-DD)",
+          "shift_type": "DIA | NOCHE",
+          "outgoing_supervisor": "string",
+          "incoming_supervisor": "string"
+        }
+      },
+      "responses": {
+        "201": {
+          "description": "Acta de relevo creada",
+          "body": {
+            "success": "boolean",
+            "id": "string"
+          }
+        }
+      }
+    },
+    {
+      "id": "vehicles-summary",
+      "method": "GET",
+      "path": "/vehicles/summary",
+      "summary": "Obtener padrón activo de camionetas mineras 4x4 y último checklist",
+      "auth": true,
+      "request": {
+        "headers": {
+          "Authorization": "Bearer <token>"
+        }
+      },
+      "responses": {
+        "200": {
+          "description": "Resumen de flota",
+          "body": {
+            "success": "boolean",
+            "data": "array<VehicleSummary>"
+          }
+        }
+      }
+    },
+    {
+      "id": "vehicles-checklists-post",
+      "method": "POST",
+      "path": "/vehicles/checklists",
+      "summary": "Registrar checklist pre-uso D.S. 024-2016-EM (requiere CAN_FILL_VEHICLES)",
+      "auth": true,
+      "request": {
+        "headers": {
+          "Authorization": "Bearer <token>",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "vehicle_plate": "string",
+          "driver_name": "string",
+          "items": "array"
+        }
+      },
+      "responses": {
+        "201": {
+          "description": "Checklist registrado",
+          "body": {
+            "success": "boolean",
+            "id": "string"
+          }
+        }
+      }
+    },
+    {
+      "id": "sync-push",
+      "method": "POST",
+      "path": "/sync/push",
+      "summary": "Enviar lote de eventos offline a replicación central SQLite",
+      "auth": true,
+      "request": {
+        "headers": {
+          "Authorization": "Bearer <token>",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "deviceId": "string",
+          "events": "array<SyncEventPayload>"
+        }
+      },
+      "responses": {
+        "200": {
+          "description": "Eventos replicados",
+          "body": {
+            "success": "boolean",
+            "lastServerId": "number"
+          }
+        }
+      }
+    },
+    {
+      "id": "sync-pull",
+      "method": "GET",
+      "path": "/sync/pull",
+      "summary": "Recuperar eventos remotos posteriores a lastId",
+      "auth": true,
+      "request": {
+        "headers": {
+          "Authorization": "Bearer <token>"
+        },
+        "query": {
+          "lastId": "number",
+          "deviceId": "string"
+        }
+      },
+      "responses": {
+        "200": {
+          "description": "Eventos nuevos desde lastId",
+          "body": {
+            "success": "boolean",
+            "events": "array",
+            "lastId": "number"
+          }
+        }
+      }
+    },
+    {
+      "id": "admin-plant-parameters",
+      "method": "GET",
+      "path": "/admin/plant-parameters",
+      "summary": "Consultar metas operacionales y umbrales calibrados de planta",
+      "auth": true,
+      "request": {
+        "headers": {
+          "Authorization": "Bearer <token>"
+        }
+      },
+      "responses": {
+        "200": {
+          "description": "Parámetros vigentes",
+          "body": {
+            "success": "boolean",
+            "data": "object (PlantParameters)"
+          }
+        }
+      }
+    }
+  ],
+  "commonSchemas": {
+    "errorResponse": {
+      "success": "boolean (false)",
+      "message": "string (mensaje descriptivo)"
+    }
+  }
+}
