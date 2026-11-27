@@ -254,12 +254,11 @@ export interface GeneralAverages {
                   <!-- Hourly Rowspan with Inline Editing -->
                   <td *ngIf="i === 0" [attr.rowspan]="group.rows.length" class="cell-hora font-bold sticky-col-1">
                     <input
-                      type="text"
+                      type="time"
                       class="table-cell-input hora-input font-bold"
-                      [(ngModel)]="group.time"
+                      [ngModel]="group.time"
+                      (ngModelChange)="group.time = $event"
                       (change)="onGroupTimeChange(group, group.time)"
-                      (focus)="$event.target.select()"
-                      placeholder="00:00"
                       title="Editar hora del grupo (HH:mm)"
                     />
                   </td>
@@ -1535,10 +1534,12 @@ export interface GeneralAverages {
           }
 
           &.hora-input {
-            font-size: 0.95rem;
+            font-size: 0.92rem;
             font-weight: 800;
             color: var(--primary-lavender, #818cf8);
-            max-width: 75px;
+            min-width: 112px;
+            max-width: 135px;
+            width: auto;
             letter-spacing: 0.02em;
             cursor: pointer;
           }
@@ -2628,8 +2629,10 @@ export class CyclonesComponent implements OnInit, OnDestroy {
     notes: 'Inspección de rutina completada'
   };
 
+  private isLocallyMutating = false;
+
   private syncListener = (e: any) => {
-    if (e.detail?.source === 'local') return;
+    if (e.detail?.source === 'local' || this.isLocallyMutating) return;
     const ent = (e.detail?.entity || '').toLowerCase();
     const key = (e.detail?.key || '').toLowerCase();
     if (ent.includes('cyclone') || ent.includes('ciclone') || key.includes('cyclone')) {
@@ -2919,7 +2922,7 @@ export class CyclonesComponent implements OnInit, OnDestroy {
   }
 
   trackByGroup(index: number, group: GroupedSample): string {
-    return group.time;
+    return group.rows[0]?.id || String(index);
   }
 
   trackByRow(index: number, row: StationSample): string {
@@ -3024,13 +3027,35 @@ export class CyclonesComponent implements OnInit, OnDestroy {
 
   onGroupTimeChange(group: GroupedSample, newTime: string): void {
     const cleanTime = (newTime || '').trim();
-    if (!cleanTime) return;
-    for (const row of group.rows) {
-      row.sample_time = cleanTime;
-      this.saveRowToBackend(row);
+    const fallbackTime = group.rows[0]?.sample_time || '20:00';
+    if (!/^\d{2}:\d{2}$/.test(cleanTime)) {
+      group.time = fallbackTime;
+      return;
     }
-    saveRealtimeData('cyclone_samples', this.rawStationSamples);
-    this.filterSamples();
+    if (cleanTime === fallbackTime && group.rows.every(r => r.sample_time === cleanTime)) {
+      return;
+    }
+
+    this.isLocallyMutating = true;
+    try {
+      group.time = cleanTime;
+      const rowIds = new Set(group.rows.map(r => r.id));
+      for (const s of this.rawStationSamples) {
+        if (rowIds.has(s.id)) {
+          s.sample_time = cleanTime;
+        }
+      }
+      for (const row of group.rows) {
+        row.sample_time = cleanTime;
+        this.saveRowToBackend(row);
+      }
+      saveRealtimeData('cyclone_samples', this.rawStationSamples);
+      this.filterSamples();
+    } finally {
+      setTimeout(() => {
+        this.isLocallyMutating = false;
+      }, 600);
+    }
   }
 
   onCellChange(row: StationSample): void {
