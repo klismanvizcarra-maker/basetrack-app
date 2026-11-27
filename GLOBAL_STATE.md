@@ -95,6 +95,7 @@
 | `TASK-132` | Bug: sincronizar bitacora de relevo de guardia con fecha y guardia activa de hoy | Equipo | `DONE` | `0/3` | Bitacora de relevo muestra la fecha operativa y los supervisores saliente/entrante de la guardia activa de hoy (UTC-5) segun roster 8x8, con test y verify en 0 |
 | `TASK-133` | Mejora de UX y validacion en registro de relevo de guardia | frontend-agent | `DONE` | `0/3` | Validacion anti-supervisor duplicado en modal, boton Marcar todos Conforme, target de tonelaje dinamico, fecha operativa UTC-5 visible y canal radial real con verify en 0 |
 | `TASK-134` | Fix UX modal relevo: corregir solapamiento boton Ahora y alerta interactiva de checklist | frontend-agent | `DONE` | `0/3` | mtc-add-row sin solapamiento de boton Ahora, alerta de checklist con contador y botones Ir al Checklist / Marcar todos Conforme, y verify en 0 |
+| `TASK-135` | Bug: corregir edicion de hora en Ciclones que desaparece filas y revisar UX de tablas | frontend-agent | `DONE` | `0/3` | Editar HORA en 1ra/2da Estacion Ciclones actualiza ambos registros sin desaparecer ni perder foco mientras se escribe, y verify en 0 |
 
 > **Estados Válidos**: `BACKLOG` | `TODO` | `IN_PROGRESS` | `IN_REVIEW_QA` | `AWAITING_HUMAN_APPROVAL` | `BLOCKED` | `DONE`
 
@@ -160,3 +161,5 @@
 | `2026-11-27` | orchestrator-agent | orchestrator-agent | `TASK-133` | Aprobada por QA -> DONE. Sin lección: Mejoras de registro de guardia aprobadas. |
 | `2026-11-27` | frontend-agent | orchestrator-agent | `TASK-134` | Corregido solapamiento de boton Ahora y alerta interactiva de checklist. Comandos: `npm run verify` |
 | `2026-11-27` | orchestrator-agent | orchestrator-agent | `TASK-134` | Aprobada por QA -> DONE. Sin lección: Correcciones UX de modal de relevo aprobadas. |
+| `2026-11-27` | frontend-agent | orchestrator-agent | `TASK-135` | Corregida edicion estable de hora en Ciclones con type=time, trackBy estable y guardia anti-eco. Comandos: `npm run verify` |
+| `2026-11-27` | orchestrator-agent | orchestrator-agent | `TASK-135` | Aprobada por QA -> DONE. Lección: LL-002. |

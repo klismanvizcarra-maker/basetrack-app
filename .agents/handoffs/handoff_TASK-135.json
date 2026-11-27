@@ -1,0 +1,22 @@
+{
+  "task_id": "TASK-135",
+  "summary": "Bug: corregir edicion de hora en Ciclones que desaparece filas y revisar UX de tablas",
+  "source_agent": "frontend-agent",
+  "target_agent": "orchestrator-agent",
+  "timestamp": "2026-11-27T11:02:50Z",
+  "iteration": 1,
+  "deliverables": [
+    { "type": "file", "path": ".agents/.task_lock/pid" },
+    { "type": "file", "path": ".agents/brain/lessons_learned.md" },
+    { "type": "file", "path": ".agents/reviews/qa_TASK-135.md" },
+    { "type": "file", "path": "BRAIN.md" },
+    { "type": "file", "path": "GLOBAL_STATE.md" },
+    { "type": "file", "path": "public/version.json" },
+    { "type": "file", "path": "src/app/core/constants/build-info.ts" },
+    { "type": "file", "path": "src/app/features/cyclones/cyclones.component.spec.ts" },
+    { "type": "file", "path": "src/app/features/cyclones/cyclones.component.ts" }
+  ],
+  "verification_commands": [
+    "npm run verify"
+  ]
+}

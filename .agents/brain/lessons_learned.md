@@ -12,6 +12,7 @@
 | ID | Fecha | Categoría | Problema Encontrado | Causa Raíz | Solución Aplicada (Antídoto) | Ámbito | Estado |
 | :---: | :---: | :---: | :--- | :--- | :--- | :--- | :---: |
 | `LL-001` | 2026-11-27 | `[BANNER DE RELEVO MOSTRABA SUPERVISORES Y FECHA DE UN RELEVO ANTERIOR]` | FRONTEND:angular | loadHandovers() tomaba list[0] sin filtrar por shiftInfo.dateStr y shiftInfo.shiftName, y currentSquadStaff usaba latestHandover antes de syncOfficialSupervisorsFromCrew | Filtrar latestHandover estrictamente por fecha operativa y turno activo (getCurrentActiveShift()), usar activeGuard.code para currentSquadStaff y re-invocar initDefaultHandoverState() tras loadCrew() | `src/app/features/shift-handover/**` | `ACTIVO` |
+| `LL-002` | 2026-11-27 | `[EDITAR HORA EN TABLA DE CICLONES HACÍA DESAPARECER O SALTAR FILAS]` | FRONTEND:angular | trackByGroup usaba group.time y el input type=text con focus.select() disparaba filterSamples/syncListener antes de completar el PUT en backend | Usar group.rows[0]?.id en trackByGroup, input type=time sin focus.select(), validar HH:mm con fallback y proteger onGroupTimeChange con isLocallyMutating | `src/app/features/cyclones/**` | `ACTIVO` |
 
 ---
 
