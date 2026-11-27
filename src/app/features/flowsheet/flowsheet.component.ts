@@ -12,11 +12,10 @@ import {
   NgZone 
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterModule, Router } from '@angular/router';
+import { RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
 import { getApiBaseUrl } from '../../core/constants/api.config';
-import { AuthService } from '../../core/auth/auth.service';
 import { PlantParametersService } from '../../core/services/plant-parameters.service';
 import { getRealtimeData } from '../../core/storage/local-store.util';
 

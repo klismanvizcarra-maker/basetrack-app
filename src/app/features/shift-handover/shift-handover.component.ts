@@ -739,8 +739,8 @@ const DEFAULT_CHECKLIST: HandoverChecklistItem[] = [
                 </div>
 
                 <div class="sup-credential-pill">
-                  <span>DNI: <strong>{{ newHandover.outgoing_dni }}</strong></span>
-                  <span>Canal: <strong>Canal 1 Operaciones</strong></span>
+                  <span>DNI: <strong>{{ newHandover.outgoing_dni || '---' }}</strong></span>
+                  <span>Canal: <strong>{{ outgoingSupervisorRadio }}</strong></span>
                 </div>
               </div>
 
@@ -771,15 +771,23 @@ const DEFAULT_CHECKLIST: HandoverChecklistItem[] = [
                 </div>
 
                 <div class="sup-credential-pill entrante">
-                  <span>DNI: <strong>{{ newHandover.incoming_dni }}</strong></span>
-                  <span>Canal: <strong>Canal 1 Operaciones</strong></span>
+                  <span>DNI: <strong>{{ newHandover.incoming_dni || '---' }}</strong></span>
+                  <span>Canal: <strong>{{ incomingSupervisorRadio }}</strong></span>
                 </div>
               </div>
+            </div>
+
+            <div *ngIf="hasDuplicateGuardOrSupervisor" class="checklist-error-alert" style="margin-top:10px;padding:8px 12px;border-radius:8px;background:rgba(239,68,68,0.12);border:1px solid rgba(239,68,68,0.35);color:#ef4444;font-size:0.82rem;font-weight:600;">
+              La guardia y el supervisor entrante deben ser distintos a los salientes.
             </div>
           </div>
 
           <!-- SECCIÓN 2: PARÁMETROS DE TURNO -->
           <div class="form-row">
+            <div class="form-group">
+              <label>Fecha Operativa (UTC-5)</label>
+              <input type="text" [value]="currentOperationalDate" readonly />
+            </div>
             <div class="form-group">
               <label>Código de Turno (Auto-generado)</label>
               <input type="text" [(ngModel)]="newHandover.shift_code" name="shift_code" required />
@@ -817,7 +825,7 @@ const DEFAULT_CHECKLIST: HandoverChecklistItem[] = [
           <div class="form-group">
             <div class="label-with-hint">
               <label>Tonelaje Tratado en el Turno (Ton)</label>
-              <span class="hint-text">Calibrado a target de 24,500 Ton</span>
+              <span class="hint-text">Calibrado a target de {{ plantParamsService.tonnageTarget() | number }} Ton</span>
             </div>
             <input type="number" [(ngModel)]="newHandover.tonnage_processed" name="tonnage" required />
           </div>
@@ -833,7 +841,7 @@ const DEFAULT_CHECKLIST: HandoverChecklistItem[] = [
           </div>
 
           <!-- Protocolo de Verificación de Relevo (5 Puntos Clave) -->
-          <div class="checklist-interactive-box">
+          <div class="checklist-interactive-box" id="handover-checklist-box">
             <div class="cib-header">
               <div class="cib-title">
                 <span class="cib-icon">
@@ -842,13 +850,16 @@ const DEFAULT_CHECKLIST: HandoverChecklistItem[] = [
                     <rect x="8" y="2" width="8" height="4" rx="1" ry="1"/>
                   </svg>
                 </span>
-                <strong>Protocolo de Verificación Operacional (Checklist 5 Puntos)</strong>
+                <strong>Protocolo de Verificación Operacional ({{ checklistCompletedCount }}/{{ modalChecklist.length }})</strong>
               </div>
-              <span class="cib-sub">Marque Conforme u Observado en cada punto crítico de planta</span>
+              <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                <span class="cib-sub">Marque Conforme u Observado en cada punto crítico de planta</span>
+                <button type="button" class="btn-now" (click)="markAllChecklistConforme()">Marcar todos Conforme</button>
+              </div>
             </div>
 
             <div class="cib-items-list">
-              <div class="cib-item-row" *ngFor="let item of modalChecklist; let i = index">
+              <div class="cib-item-row" *ngFor="let item of modalChecklist; let i = index" [class.is-pending]="checklistError && item.status === 'PENDIENTE'">
                 <div class="cib-item-info">
                   <div class="cib-item-badge">{{ item.category }}</div>
                   <strong class="cib-item-title">{{ item.title }}</strong>
@@ -1024,7 +1035,13 @@ const DEFAULT_CHECKLIST: HandoverChecklistItem[] = [
             <textarea rows="3" [(ngModel)]="newHandover.pending_tasks" name="pending" placeholder="Inspecciones programadas, cambio de válvulas, observaciones..."></textarea>
           </div>
 
-          <p class="checklist-pending-error" *ngIf="checklistError" role="alert">{{ checklistError }}</p>
+          <div class="checklist-pending-error" *ngIf="checklistError" role="alert">
+            <span>{{ checklistError }}</span>
+            <div class="cpe-actions" *ngIf="pendingChecklistCount > 0 && !hasDuplicateGuardOrSupervisor">
+              <button type="button" class="btn-cpe-link" (click)="scrollToChecklist()">Ir al Checklist ↑</button>
+              <button type="button" class="btn-cpe-accept" (click)="markAllChecklistConforme()">Marcar todos Conforme</button>
+            </div>
+          </div>
           <div footer class="modal-buttons">
             <button type="button" class="btn btn-secondary" (click)="isCreateModalOpen = false">Cancelar</button>
             <button type="submit" class="btn btn-primary">Registrar y Guardar Relevo</button>
@@ -2509,13 +2526,50 @@ const DEFAULT_CHECKLIST: HandoverChecklistItem[] = [
     }
 
     .checklist-pending-error {
-      margin: 0 0 10px;
-      padding: 8px 12px;
+      margin: 0 0 12px;
+      padding: 10px 14px;
       border-radius: var(--radius-md, 8px);
       background: var(--danger-bg, #fef2f2);
+      border: 1px solid rgba(220, 38, 38, 0.25);
       color: var(--danger, #dc2626);
-      font-size: 0.8rem;
+      font-size: 0.82rem;
       font-weight: 600;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .cpe-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn-cpe-link {
+      background: #ffffff;
+      color: #dc2626;
+      border: 1px solid rgba(220, 38, 38, 0.35);
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-cpe-accept {
+      background: #031795;
+      color: #ffffff;
+      border: none;
+      border-radius: 6px;
+      padding: 5px 12px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .cib-item-row.is-pending {
+      border-color: rgba(220, 38, 38, 0.45);
+      background: rgba(254, 242, 242, 0.45);
     }
 
     .btn-chk-state {
@@ -3452,10 +3506,15 @@ const DEFAULT_CHECKLIST: HandoverChecklistItem[] = [
 
     .mtc-add-row {
       display: grid;
-      grid-template-columns: 140px 1fr 1fr;
-      gap: 8px;
+      grid-template-columns: minmax(190px, auto) 1fr 1fr;
+      gap: 10px;
+      align-items: end;
 
-      @media (max-width: 600px) {
+      > * {
+        min-width: 0;
+      }
+
+      @media (max-width: 680px) {
         grid-template-columns: 1fr;
       }
     }
@@ -3842,6 +3901,29 @@ export class ShiftHandoverComponent implements OnInit, OnDestroy {
     return `${shift.activeGuard.code} (${shift.shiftName === 'DIA' ? 'Turno Día' : 'Turno Noche'})`;
   }
 
+  get currentOperationalDate(): string {
+    return getCurrentActiveShift().dateStr;
+  }
+
+  get outgoingSupervisorRadio(): string {
+    const sup = this.officialSupervisors.find(s => s.shift === this.newHandover.outgoing_guard || s.name === this.newHandover.outgoing_supervisor);
+    return sup?.radio || 'Canal 1 Operaciones';
+  }
+
+  get incomingSupervisorRadio(): string {
+    const sup = this.officialSupervisors.find(s => s.shift === this.newHandover.incoming_guard || s.name === this.newHandover.incoming_supervisor);
+    return sup?.radio || 'Canal 1 Operaciones';
+  }
+
+  get hasDuplicateGuardOrSupervisor(): boolean {
+    if (this.newHandover.outgoing_guard && this.newHandover.incoming_guard && this.newHandover.outgoing_guard === this.newHandover.incoming_guard) {
+      return true;
+    }
+    const outSup = (this.newHandover.outgoing_supervisor || '').trim().toLowerCase();
+    const inSup = (this.newHandover.incoming_supervisor || '').trim().toLowerCase();
+    return Boolean(outSup && inSup && outSup === inSup);
+  }
+
   get nextShiftBadgeText(): string {
     const shift = getCurrentActiveShift();
     return `${shift.nextGuard.code} (${shift.shiftName === 'DIA' ? 'Turno Noche' : 'Turno Día'})`;
@@ -3862,8 +3944,7 @@ export class ShiftHandoverComponent implements OnInit, OnDestroy {
    */
   get currentSquadStaff() {
     const shiftInfo = getCurrentActiveShift();
-    const guard = (this.latestHandover ? this.resolveSupervisorGuard(this.latestHandover.outgoing_supervisor) : null) || shiftInfo.activeGuard.code;
-    return this.getSquadStaffForGuard(guard);
+    return this.getSquadStaffForGuard(shiftInfo.activeGuard.code);
   }
 
   /**
@@ -3953,32 +4034,40 @@ export class ShiftHandoverComponent implements OnInit, OnDestroy {
     });
   }
 
+  private syncOfficialSupervisorsFromCrew(): void {
+    const sups = this.crewService.allMembers().filter(m => m.primary_role === 'SUPERVISOR');
+    if (sups.length > 0) {
+      sups.forEach(s => {
+        const shift = s.shift_code as GuardCode;
+        const foundIndex = this.officialSupervisors.findIndex(os => os.shift === shift || os.name === s.name);
+        const item: OfficialSupervisor = {
+          name: s.name,
+          dni: s.document_id,
+          role: 'Supervisor de guardia',
+          shift: shift || 'G1',
+          guardName: `Guardia ${shift}`,
+          radio: s.radio_channel || 'Canal 1 Operaciones / Control'
+        };
+        if (foundIndex >= 0) {
+          this.officialSupervisors[foundIndex] = item;
+        } else {
+          this.officialSupervisors.push(item);
+        }
+      });
+    }
+  }
+
   ngOnInit(): void {
-    // Sincronizar catálogo con miembros en BD si existen
+    this.syncOfficialSupervisorsFromCrew();
+    this.initDefaultHandoverState();
+
+    // Sincronizar catálogo con miembros en BD si existen y refrescar supervisores del turno activo
     this.crewService.loadCrew().subscribe(() => {
-      const sups = this.crewService.allMembers().filter(m => m.primary_role === 'SUPERVISOR');
-      if (sups.length > 0) {
-        sups.forEach(s => {
-          const shift = s.shift_code as GuardCode;
-          const foundIndex = this.officialSupervisors.findIndex(os => os.shift === shift || os.name === s.name);
-          const item: OfficialSupervisor = {
-            name: s.name,
-            dni: s.document_id,
-            role: 'Supervisor de guardia',
-            shift: shift || 'G1',
-            guardName: `Guardia ${shift}`,
-            radio: s.radio_channel || 'Canal 1 Operaciones / Control'
-          };
-          if (foundIndex >= 0) {
-            this.officialSupervisors[foundIndex] = item;
-          } else {
-            this.officialSupervisors.push(item);
-          }
-        });
-      }
+      this.syncOfficialSupervisorsFromCrew();
+      this.initDefaultHandoverState();
+      this.cdr.markForCheck();
     });
 
-    this.initDefaultHandoverState();
     this.loadHandovers();
     this.loadObservedVehicles();
     this.loadOperationalPlantMetrics();
@@ -4181,6 +4270,27 @@ export class ShiftHandoverComponent implements OnInit, OnDestroy {
     });
   }
 
+  get checklistCompletedCount(): number {
+    return this.modalChecklist.filter(c => c.status !== 'PENDIENTE').length;
+  }
+
+  get pendingChecklistCount(): number {
+    return this.modalChecklist.filter(c => c.status === 'PENDIENTE').length;
+  }
+
+  scrollToChecklist(): void {
+    if (typeof document !== 'undefined') {
+      document.getElementById('handover-checklist-box')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  }
+
+  markAllChecklistConforme(): void {
+    this.modalChecklist.forEach(item => {
+      item.status = 'CONFORME';
+    });
+    this.checklistError = '';
+  }
+
   setChecklistStatus(item: HandoverChecklistItem, status: 'CONFORME' | 'OBSERVADO'): void {
     item.status = status;
     if (!this.modalChecklist.some(c => c.status === 'PENDIENTE')) this.checklistError = '';
@@ -4254,12 +4364,22 @@ export class ShiftHandoverComponent implements OnInit, OnDestroy {
     return isMock || isOldDate;
   }
 
+  private selectCurrentShiftHandover(list: ShiftHandover[]): ShiftHandover | null {
+    if (!list || list.length === 0) return null;
+    const shiftInfo = getCurrentActiveShift();
+    return (
+      list.find(
+        h => h.date === shiftInfo.dateStr && h.shift_type === shiftInfo.shiftName
+      ) || null
+    );
+  }
+
   loadHandovers(): void {
     const cached = getRealtimeData<ShiftHandover[]>('shift_handovers', []);
     if (cached && cached.length > 0) {
       const validCached = cached.filter(h => !this.isInvalidLegacy(h));
       this.handovers = validCached;
-      this.latestHandover = validCached.length > 0 ? validCached[0] : null;
+      this.latestHandover = this.selectCurrentShiftHandover(validCached);
       this.cdr.markForCheck();
       this.cdr.detectChanges();
     }
@@ -4269,7 +4389,7 @@ export class ShiftHandoverComponent implements OnInit, OnDestroy {
         if (res.success && res.data && res.data.length > 0) {
           const cleanData = res.data.filter((h: any) => !this.isInvalidLegacy(h));
           this.handovers = cleanData;
-          this.latestHandover = cleanData.length > 0 ? cleanData[0] : null;
+          this.latestHandover = this.selectCurrentShiftHandover(cleanData);
           saveRealtimeData('shift_handovers', cleanData, { skipBroadcast: true });
           this.cdr.markForCheck();
           this.cdr.detectChanges();
@@ -4395,6 +4515,7 @@ export class ShiftHandoverComponent implements OnInit, OnDestroy {
   }
 
   openCreateModal(): void {
+    this.syncOfficialSupervisorsFromCrew();
     this.initDefaultHandoverState();
     this.modalChecklist = JSON.parse(JSON.stringify(DEFAULT_CHECKLIST));
     this.checklistError = '';
@@ -4410,10 +4531,14 @@ export class ShiftHandoverComponent implements OnInit, OnDestroy {
   }
 
   saveHandover(): void {
+    if (this.hasDuplicateGuardOrSupervisor) {
+      this.checklistError = 'La guardia y el supervisor entrante deben ser distintos a los salientes.';
+      return;
+    }
     // Cada punto del checklist debe revisarse explícitamente: no se registra conformidad por omisión
     const pending = this.modalChecklist.filter(c => c.status === 'PENDIENTE');
     if (pending.length > 0) {
-      this.checklistError = `Marque como Conforme u Observado: ${pending.map(c => c.title).join(', ')}.`;
+      this.checklistError = `Faltan ${pending.length} de ${this.modalChecklist.length} puntos del Checklist por verificar (Conforme u Observado).`;
       return;
     }
     this.checklistError = '';

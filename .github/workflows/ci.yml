@@ -8,7 +8,7 @@ on:
 
 jobs:
   verify:
-    name: Suite de Verificación (Backend Tests & Build Angular)
+    name: Suite de Verificación (Lint, Typecheck, Tests & Build)
     runs-on: ubuntu-latest
 
     steps:
@@ -33,3 +33,8 @@ jobs:
           NODE_ENV: test
           TZ: America/Lima
           JWT_SECRET: ci_test_secret_key_basetrack_2026
+
+      - name: Validar Contratos API y Estado Global
+        run: |
+          bash .agents/scripts/task.sh contracts validate
+          bash .agents/scripts/validate-state.sh

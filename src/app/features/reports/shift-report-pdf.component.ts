@@ -1237,7 +1237,7 @@ export class ShiftReportPdfComponent implements OnInit, OnChanges {
     if (this.handover?.assigned_crew && this.handover.assigned_crew.length > 0) {
       return this.handover.assigned_crew;
     }
-    const shift = this.reportData.shift_code?.substring(0, 2) || (typeof localStorage !== 'undefined' ? localStorage.getItem('basetrack_active_shift') : null) || 'G1';
+    const shift = this.reportData.shift_code?.substring(0, 2) || getRealtimeData<string | null>('active_shift', null) || 'G1';
     const positions = this.crewService.positions().filter(p => p.key !== 'SUPERVISOR');
     return positions.map(p => {
       const op = this.crewService.getAssignedOperatorForPosition(p.key, shift);

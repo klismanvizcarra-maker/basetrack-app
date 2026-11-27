@@ -1,6 +1,7 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { getApiBaseUrl } from '../../../../core/constants/api.config';
+import { getRealtimeData, saveRealtimeData } from '../../../../core/storage/local-store.util';
 
 export interface AuditLog {
   id: string;
@@ -30,9 +31,7 @@ export class AuditLogStore {
       next: (res) => {
         if (res && res.success && Array.isArray(res.data)) {
           this.logs.set(res.data);
-          try {
-            localStorage.setItem(AUDIT_LOGS_CACHE_KEY, JSON.stringify(res.data));
-          } catch {}
+          saveRealtimeData(AUDIT_LOGS_CACHE_KEY, res.data, { skipBroadcast: true });
         }
       },
       error: () => {
@@ -42,11 +41,7 @@ export class AuditLogStore {
   }
 
   private readCache(): AuditLog[] {
-    try {
-      const parsed = JSON.parse(localStorage.getItem(AUDIT_LOGS_CACHE_KEY) || '[]');
-      return Array.isArray(parsed) ? parsed : [];
-    } catch {
-      return [];
-    }
+    const parsed = getRealtimeData<AuditLog[]>(AUDIT_LOGS_CACHE_KEY, []);
+    return Array.isArray(parsed) ? parsed : [];
   }
 }

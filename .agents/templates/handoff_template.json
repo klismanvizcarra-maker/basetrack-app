@@ -1,21 +1,25 @@
 {
-  "taskId": "TASK-000",
-  "fromAgent": "frontend-agent | backend-agent | qa-security-agent | orchestrator",
-  "toAgent": "frontend-agent | backend-agent | qa-security-agent | orchestrator",
-  "timestamp": "YYYY-MM-DDTHH:MM:SSZ",
+  "task_id": "TASK-XXX",
+  "source_agent": "backend-agent",
+  "target_agent": "qa-security-agent",
+  "timestamp": "2026-10-10T00:00:00Z",
   "iteration": 1,
-  "inputsReceived": [
-    "Lista de insumos consumidos para esta tarea"
-  ],
-  "outputsGenerated": [
-    "Rutas o nombres de los artefactos generados"
-  ],
-  "acceptanceCriteriaCheck": [
+  "summary": "Implementación del módulo y pruebas asociadas",
+  "deliverables": [
     {
-      "criterion": "Descripción del criterio",
-      "satisfied": true,
-      "evidence": "Ubicación del test o captura de verificación"
+      "type": "file",
+      "path": "src/controllers/example.controller.ts",
+      "description": "Controlador con endpoints y validación de esquemas"
+    },
+    {
+      "type": "test",
+      "path": "tests/example.test.ts",
+      "result": "PASSED (10/10 tests)"
     }
   ],
-  "notesForNextAgent": "Indicaciones técnicas o consideraciones para la siguiente fase"
+  "verification_commands": [
+    "npm test",
+    "curl -s http://localhost:3000/api/v1/health"
+  ],
+  "known_limitations_or_notes": "Ninguna. Todos los criterios de aceptación fueron cubiertos."
 }

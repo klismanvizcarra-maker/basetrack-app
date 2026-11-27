@@ -123,3 +123,32 @@ El Orchestrator pausará la ejecución y requerirá intervención humana obligat
 - Requerimiento de credenciales externas, claves de API, cuentas de pago o accesos a servicios terceros.
 - Solicitudes de cambio de alcance no acordadas previamente (Scope Creep).
 - Cualquier despliegue a producción o mutación destructiva de base de datos.
+
+---
+
+## 5. Ciclo de Vida de Tareas y Protocolo del Cerebro (SKILL MAESTRO)
+
+1. **Cero Código sin Tarea**: Ningún agente crea o modifica código productivo sin una `TASK-XXX` registrada en `GLOBAL_STATE.md`. En Antigravity, antes de editar código productivo se ejecuta `./.agents/scripts/task.sh check <rutas>`.
+2. **Transiciones vía CLI**: Toda transición de estado se ejecuta con `./.agents/scripts/task.sh` (`add`, `start`, `handoff`, `reject`, `close`, `move`, `archive`).
+3. **Memoria Persistente**: Antes de modificar módulos complejos o corregir bugs, consultar `BRAIN.md`, `.agents/brain/ADR_REGISTRY.md`, `.agents/brain/GOTCHAS_LOG.md`, `.agents/brain/DATA_MAP.md` y `./.agents/scripts/task.sh brain for TASK-XXX`.
+4. **Protocolo de Verificación Unificado**: Todo cambio debe pasar `./.agents/scripts/validate-state.sh` y `npm run verify` (`npm run backend:test && npm run build`).
+
+---
+
+## 8. Matriz de Propiedad de Código y Límites de Archivos (Code Ownership)
+
+Para prevenir colisiones o sobreescrituras accidentales entre especialistas, cada agente tiene jurisdicción sobre áreas reales de este repositorio:
+
+| Agente | Directorios y Archivos Permitidos (Estructura Real) | Zonas Prohibidas |
+| :--- | :--- | :--- |
+| **`orchestrator-agent`** | `GLOBAL_STATE.md`, `BRAIN.md`, `AGENTS.md`, `.agents/brain/`, `.agents/archive/` | Modificación directa de lógica de código productivo (`src/`, `server/src/`) |
+| **`frontend-agent`** | `src/app/features/`, `src/app/layout/`, `src/app/shared/`, `src/app/core/auth/`, `src/app/core/theme/`, `src/app/core/pwa/`, `public/` | Esquemas SQLite, controladores Express (`server/src/`) |
+| **`backend-agent`** | `server/src/controllers/`, `server/src/routes/`, `server/src/middlewares/`, `server/src/services/`, `server/src/config/`, `server/src/utils/`, `server/src/index.ts` | Componentes visuales Angular, vistas HTML, hojas SCSS |
+| **`database-architect-agent`** | `server/src/database/` (`db.ts`, `seed.ts`, `backup.ts`, `purge*.ts`, `apply_official_staff.ts`), `data/` | Componentes visuales UI, endpoints HTTP sin coordinación con `backend-agent` |
+| **`tailings-engineering-agent`** | `src/app/features/tailings/`, `src/app/features/cyclones/`, `src/app/features/calculators/`, `src/app/features/flowsheet/`, `src/app/shared/utils/cyclone-metallurgy.util.ts`, `server/src/controllers/tailings.controller.ts`, `server/src/controllers/cyclones.controller.ts` | Autenticación, RBAC, configuración Docker/CI |
+| **`telemetry-sync-agent`** | `server/src/websocket/ws.ts`, `server/src/controllers/sync.controller.ts`, `src/app/core/services/cloud-sync.service.ts`, `src/app/core/offline/`, `src/app/core/storage/` | Reglas geotécnicas de relaves, estilos visuales |
+| **`devops-agent`** / **`devops-cloud-agent`** | `Dockerfile`, `docker-compose.yml`, `vercel.json`, `render.yaml`, `.github/workflows/`, `angular.json`, `package.json`, `server/package.json`, `scripts/`, `DEPLOYMENT_DOCKER.md`, `.env.example` | Reglas de negocio puras, controladores de dominio |
+| **`qa-security-agent`** | `server/tests/` (`api.test.ts`, `setup-test-env.mjs`), `src/app/**/*.spec.ts`, auditorías OWASP | Código productivo sin revisión previa o fuera de corrección verificada |
+| **`product-manager-agent`** / **`docs-architecture-agent`** | `docs/`, `README.md`, PRDs, specs y contratos documentales | Modificación de código fuente funcional en `src/` o `server/` |
+
+> **Regla de Coordinación**: Si una tarea requiere cambios cruzados (ej. nuevo endpoint Express + nueva vista Angular), el `orchestrator-agent` coordina subtareas o asigna explícitamente el alcance a cada especialista y registra el contrato en `GLOBAL_STATE.md` §4.

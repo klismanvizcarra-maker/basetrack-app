@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
 import { getApiBaseUrl } from '../../../../core/constants/api.config';
-import { saveRealtimeData } from '../../../../core/storage/local-store.util';
+import { getRealtimeData, saveRealtimeData } from '../../../../core/storage/local-store.util';
 import { ModalComponent } from '../../../../shared/ui/modal.component';
 import { UsersStore, UserItem } from './users.store';
 import { getEffectiveAvatar } from '../../../../shared/utils/avatar.util';
@@ -197,9 +197,8 @@ export class AdminUsersTabComponent {
 
     // Sincronizar con cuadrilla localmente
     try {
-      const storedCrew = localStorage.getItem('basetrack_crew_members');
-      if (storedCrew) {
-        const crewList = JSON.parse(storedCrew);
+      const crewList = getRealtimeData<any[]>('crew_members', []);
+      if (Array.isArray(crewList) && crewList.length > 0) {
         const member = crewList.find((c: any) => c.name === user.full_name || (user.document_id && c.document_id === user.document_id));
         if (member) {
           member.shift_code = user.shift;
@@ -213,8 +212,6 @@ export class AdminUsersTabComponent {
   }
 
   private saveUsersToStorage(): void {
-    if (typeof localStorage !== 'undefined') {
-      localStorage.setItem('basetrack_admin_users', JSON.stringify(this.users));
-    }
+    saveRealtimeData('admin_users', this.users, { skipBroadcast: true });
   }
 }

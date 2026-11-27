@@ -5,7 +5,6 @@ import express from 'express';
 import cors from 'cors';
 import { apiRouter } from '../src/routes/index.js';
 import { db, initDatabase } from '../src/database/db.js';
-import { seed } from '../src/database/seed.js';
 import { purgeAndSetSoleAdmin } from '../src/database/purge.js';
 import { errorHandler } from '../src/middlewares/error.middleware.js';
 import { generateToken } from '../src/config/jwt.js';
@@ -1906,6 +1905,43 @@ test('48. Reportes: el administrador nunca queda como operador ni su "guardia" A
   const row2 = db.prepare('SELECT operator_name, shift_code FROM tailings_reports WHERE id = ?').get(((await res2.json()) as any).id) as { operator_name: string; shift_code: string };
   assert.strictEqual(row2.operator_name, 'OPERADOR PRUEBA 48');
   assert.strictEqual(row2.shift_code, 'G3');
+});
+
+test('49. Master Sheet: GET and POST /api/dashboard/master-sheet handles entries and rejects unauthenticated access', async () => {
+  // Sin token debe rechazar con 401
+  const anon = await fetch(`${baseUrl}/dashboard/master-sheet`);
+  assert.strictEqual(anon.status, 401);
+
+  // Con token de admin, guarda registro de prueba
+  const sampleEntry = {
+    fecha: '21/10/2026',
+    isoDate: '2026-10-21',
+    bordeLibreM: 3.2,
+    cotaCoronaMsnm: 4452.0,
+    cotaEmbalseMsnm: 4448.8,
+    crecimientoPresaM: 0.05
+  };
+
+  const postRes = await fetch(`${baseUrl}/dashboard/master-sheet`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...authHeaders() },
+    body: JSON.stringify({ entries: [sampleEntry] })
+  });
+  assert.strictEqual(postRes.status, 200);
+  const postJson = await postRes.json() as any;
+  assert.strictEqual(postJson.success, true);
+
+  // GET recupera los registros
+  const getRes = await fetch(`${baseUrl}/dashboard/master-sheet`, {
+    headers: authHeaders()
+  });
+  assert.strictEqual(getRes.status, 200);
+  const getJson = await getRes.json() as any;
+  assert.strictEqual(getJson.success, true);
+  assert.ok(Array.isArray(getJson.data));
+  const found = getJson.data.find((e: any) => e.fecha === '21/10/2026');
+  assert.ok(found, 'El registro de prueba debe existir en master-sheet');
+  assert.strictEqual(found.bordeLibreM, 3.2);
 });
 
 test.after(async () => {

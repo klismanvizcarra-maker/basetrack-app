@@ -1,9 +1,10 @@
-import { Component, OnInit, OnDestroy, inject, ChangeDetectorRef, NgZone, ChangeDetectionStrategy, ViewChild, ElementRef } from '@angular/core';
+import { Component, OnInit, OnDestroy, inject, ChangeDetectorRef, NgZone, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MasterSheetService, ImportRowIssue } from '../../core/services/master-sheet.service';
 import { MasterSheetEntry, SheetSummary } from '../../core/models/master-sheet.model';
 import { MasterAreaPanelsComponent } from './master-area-panels.component';
+import { PlantParametersService } from '../../core/services/plant-parameters.service';
 
 export interface TrendMetricConfig {
   id: string;
@@ -2849,6 +2850,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
   private cdr = inject(ChangeDetectorRef);
   private ngZone = inject(NgZone);
   public masterService = inject(MasterSheetService);
+  private plantParams = inject(PlantParametersService);
 
   // Modal & File Upload State
   showUploadModal = false;
@@ -3349,21 +3351,24 @@ export class DashboardComponent implements OnInit, OnDestroy {
           value: this.damValue(entry.cotaEmbalseMsnm, 'msnm'),
           note: `Nivel de espejo libre de agua en vaso. Almacenamiento real acumulado: ${this.kv('volAguaRealAcumuladoM3', 'm³', 0)}.`
         };
-      case 'borde_libre':
-        const isCrit = entry.bordeLibreM < 2.0;
-        const isWarn = entry.bordeLibreM >= 2.0 && entry.bordeLibreM < 4.0;
+      case 'borde_libre': {
+        const minFreeboard = this.plantParams.parameters().tailings_min_freeboard_meters || 2.5;
+        const warnFreeboard = Number((minFreeboard + 1.5).toFixed(2));
+        const isCrit = entry.bordeLibreM < minFreeboard;
+        const isWarn = entry.bordeLibreM >= minFreeboard && entry.bordeLibreM < warnFreeboard;
         return {
           title: 'Borde Libre Operacional (Freeboard)',
           value: this.damValue(entry.bordeLibreM, 'm'),
           note: this.damIsInvalid
             ? 'Registro no evaluable: cotas fuera de rango físico. Revisar y volver a cargar la planilla.'
             : isCrit
-            ? '¡PELIGRO CRÍTICO! Revancha menor a 2.00 m según estándar global de relaves GISTM.'
+            ? `¡PELIGRO CRÍTICO! Revancha menor al mínimo calibrado (${minFreeboard.toFixed(2)} m) según estándar GISTM.`
             : isWarn
-            ? 'Alerta preventiva: Revancha ajustada (2.0 a 4.0 m). Monitorear recirculación de Torre 5.'
-            : 'Margen seguro de operación (> 4.00 m) conforme a diseño y cota máxima permisible.',
+            ? `Alerta preventiva: Revancha ajustada (${minFreeboard.toFixed(2)} a ${warnFreeboard.toFixed(2)} m). Monitorear recirculación de Torre 5.`
+            : `Margen seguro de operación (>= ${warnFreeboard.toFixed(2)} m) conforme a diseño y cota máxima permisible.`,
           statusClass: this.damIsInvalid ? 'warning' : isCrit ? 'critical' : isWarn ? 'warning' : 'safe'
         };
+      }
       case 'playa':
         return {
           title: 'Playa de Relaves (Tailings Beach)',

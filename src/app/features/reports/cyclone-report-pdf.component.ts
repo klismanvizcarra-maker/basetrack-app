@@ -6,6 +6,7 @@ import { CrewService } from '../../core/services/crew.service';
 import { PlantParametersService } from '../../core/services/plant-parameters.service';
 import { copyToClipboard } from '../../core/utils/clipboard.util';
 import { getCurrentActiveShift } from '../../shared/utils/roster.util';
+import { getRealtimeData } from '../../core/storage/local-store.util';
 
 @Component({
   selector: 'app-cyclone-report-pdf',
@@ -850,18 +851,13 @@ export class CycloneReportPdfComponent implements OnInit {
       this.supervisorDni = sup.document_id;
       this.supervisorRole = 'Supervisor de guardia';
     }
-    const userStr = localStorage.getItem('basetrack_user');
-    if (userStr) {
-      try {
-        const u = JSON.parse(userStr);
-        if (u.fullName || u.name) {
-          const name = u.fullName || u.name;
-          if (u.role === 'SUPERVISOR') {
-            this.supervisorName = name;
-            if (u.document_id) this.supervisorDni = u.document_id;
-          }
-        }
-      } catch (e) {}
+    const u = getRealtimeData<any>('user', null);
+    if (u && (u.fullName || u.name)) {
+      const name = u.fullName || u.name;
+      if (u.role === 'SUPERVISOR') {
+        this.supervisorName = name;
+        if (u.document_id) this.supervisorDni = u.document_id;
+      }
     }
   }
 

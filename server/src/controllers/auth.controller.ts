@@ -1,7 +1,6 @@
 import { Request, Response } from 'express';
 import { PUBLIC_DEFAULT_PASSWORDS } from '../utils/temp-password.js';
 import bcrypt from 'bcryptjs';
-import crypto from 'node:crypto';
 import { db } from '../database/db.js';
 import { generateToken } from '../config/jwt.js';
 import { AuthenticatedRequest, bumpTokenVersion, issueFreshToken } from '../middlewares/auth.middleware.js';

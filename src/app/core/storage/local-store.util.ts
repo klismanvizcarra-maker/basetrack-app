@@ -52,7 +52,15 @@ export function saveRealtimeData(key: string, data: any, options?: { skipBroadca
   }
   try {
     const serialized = JSON.stringify(data);
-    localStorage.setItem(storageKey, serialized);
+    // Salvaguarda: si los datos de la planilla maestra o cualquier colección masiva superan 400KB,
+    // almacenar en localStorage únicamente una ventana de los 60 registros más recientes para prevenir QuotaExceededError.
+    // La totalidad del histórico se resguarda en IndexedDB (offline_cache).
+    if (serialized.length > 400_000 && (storageKey === 'basetrack_master_sheet_records' || storageKey === 'basetrack_master_sheet_records_full') && Array.isArray(data)) {
+      const windowed = data.slice(0, 60);
+      localStorage.setItem(storageKey, JSON.stringify(windowed));
+    } else {
+      localStorage.setItem(storageKey, serialized);
+    }
   } catch (err) {
     console.warn(`[LocalStore] Quota exceeded or storage error on ${storageKey}:`, err);
   }
