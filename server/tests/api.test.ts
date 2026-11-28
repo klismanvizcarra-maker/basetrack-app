@@ -2023,6 +2023,50 @@ test('50. Operational Findings: POST, GET and DELETE /api/findings across PUMPS,
   });
   const c2Json = await c2List.json() as any;
   assert.strictEqual(c2Json.data.some((f: any) => f.description.includes('1ra Estación')), false);
+
+  // Verificar estado PENDIENTE -> RESUELTO -> PENDIENTE y módulo INCIDENTS
+  const incRes = await fetch(`${baseUrl}/findings`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...authHeaders() },
+    body: JSON.stringify({
+      module: 'INCIDENTS',
+      report_date: '2026-11-27',
+      severity: 'CRITICA',
+      description: 'Fuga en línea principal de pulpa'
+    })
+  });
+  assert.strictEqual(incRes.status, 201);
+  const incJson = await incRes.json() as any;
+  assert.strictEqual(incJson.data.status, 'PENDIENTE');
+
+  const patchRes = await fetch(`${baseUrl}/findings/${incJson.data.id}/status`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...authHeaders() },
+    body: JSON.stringify({
+      status: 'RESUELTO',
+      resolution_note: 'Brida reajustada y probada',
+      resolution_photo_url: 'data:image/jpeg;base64,/9j/4AAQSkZJRg=='
+    })
+  });
+  assert.strictEqual(patchRes.status, 200);
+  const patchJson = await patchRes.json() as any;
+  assert.strictEqual(patchJson.data.status, 'RESUELTO');
+  assert.strictEqual(patchJson.data.resolution_note, 'Brida reajustada y probada');
+  assert.ok(patchJson.data.resolution_photo_url);
+  assert.ok('created_by_dni' in patchJson.data);
+  assert.ok('resolved_by_dni' in patchJson.data);
+
+  // Reabrir limpia las firmas de cierre
+  const reopenRes = await fetch(`${baseUrl}/findings/${incJson.data.id}/status`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...authHeaders() },
+    body: JSON.stringify({ status: 'PENDIENTE' })
+  });
+  assert.strictEqual(reopenRes.status, 200);
+  const reopenJson = await reopenRes.json() as any;
+  assert.strictEqual(reopenJson.data.status, 'PENDIENTE');
+  assert.strictEqual(reopenJson.data.resolved_by, null);
+  assert.strictEqual(reopenJson.data.resolved_by_dni, null);
 });
 
 test.after(async () => {

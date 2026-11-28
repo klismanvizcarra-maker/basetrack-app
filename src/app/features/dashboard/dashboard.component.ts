@@ -5,6 +5,7 @@ import { MasterSheetService, ImportRowIssue } from '../../core/services/master-s
 import { MasterSheetEntry, SheetSummary } from '../../core/models/master-sheet.model';
 import { MasterAreaPanelsComponent } from './master-area-panels.component';
 import { PlantParametersService } from '../../core/services/plant-parameters.service';
+import { CriticalIncidentsAlertComponent } from '../../shared/ui/critical-incidents-alert.component';
 
 export interface TrendMetricConfig {
   id: string;
@@ -100,7 +101,8 @@ export interface TrendStatsSummary {
   imports: [
     CommonModule,
     FormsModule,
-    MasterAreaPanelsComponent
+    MasterAreaPanelsComponent,
+    CriticalIncidentsAlertComponent
   ],
   template: `
     <div class="dashboard-page animate-fade-in">
@@ -157,6 +159,9 @@ export interface TrendStatsSummary {
           </div>
         </div>
       </header>
+
+      <app-critical-incidents-alert></app-critical-incidents-alert>
+
         <!-- Date Navigator & Logbook Status Banner -->
         <div class="mastersheet-toolbar glass-panel">
           <div class="toolbar-date-navigator">

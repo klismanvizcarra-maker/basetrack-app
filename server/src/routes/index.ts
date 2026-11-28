@@ -62,7 +62,7 @@ import {
   unsubscribeFromPush,
   sendTestNotification
 } from '../controllers/notification.controller.js';
-import { getFindings, createFinding, deleteFinding } from '../controllers/findings.controller.js';
+import { getFindings, createFinding, deleteFinding, updateFindingStatus } from '../controllers/findings.controller.js';
 import { authenticateToken, requireRoles, requirePermission } from '../middlewares/auth.middleware.js';
 
 export const apiRouter = Router();
@@ -199,5 +199,6 @@ apiRouter.post('/notifications/test', authenticateToken, sendTestNotification);
 // 14. Operational Findings (Hallazgos en Bombas, Ciclones y Reporte de Descarga)
 apiRouter.get('/findings', authenticateToken, getFindings);
 apiRouter.post('/findings', authenticateToken, requirePermission('CAN_RECORD_DATA'), createFinding);
+apiRouter.patch('/findings/:id/status', authenticateToken, requirePermission('CAN_RECORD_DATA'), updateFindingStatus);
 apiRouter.delete('/findings/:id', authenticateToken, requirePermission('CAN_DELETE_RECORDS'), deleteFinding);
 

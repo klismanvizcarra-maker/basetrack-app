@@ -4,20 +4,49 @@ import { db } from '../database/db.js';
 import { AuthenticatedRequest } from '../middlewares/auth.middleware.js';
 import { logAudit } from '../middlewares/error.middleware.js';
 import { broadcastWsEvent } from '../websocket/ws.js';
+import { pushService } from '../services/push.service.js';
 import { siteToday, resolveGuardCode } from '../utils/site-date.js';
 import { resolveOperatorName } from '../utils/system-admin.js';
 
-const VALID_MODULES = new Set(['PUMPS', 'CYCLONES', 'CYCLONES_1', 'CYCLONES_2', 'TAILINGS']);
+const VALID_MODULES = new Set(['PUMPS', 'CYCLONES', 'CYCLONES_1', 'CYCLONES_2', 'TAILINGS', 'INCIDENTS']);
 const VALID_SEVERITIES = new Set(['BAJA', 'MEDIA', 'ALTA', 'CRITICA']);
 const VALID_CATEGORIES = new Set(['OPERACION', 'MECANICA', 'ELECTRICA', 'INSTRUMENTACION', 'SEGURIDAD']);
+const VALID_STATUSES = new Set(['PENDIENTE', 'RESUELTO']);
+
+function resolveUserSignature(user: AuthenticatedRequest['user'], fallbackName?: unknown): {
+  name: string;
+  dni: string | null;
+  role: string | null;
+} {
+  const name = resolveOperatorName(user, fallbackName);
+  if (name === 'Sin asignar' || !user?.userId) {
+    return { name, dni: null, role: null };
+  }
+  const dbUser = db
+    .prepare('SELECT document_id, role, primary_role FROM users WHERE id = ?')
+    .get(user.userId) as { document_id?: string | null; role?: string | null; primary_role?: string | null } | undefined;
+
+  if (!dbUser || dbUser.role === 'ADMIN') {
+    return { name, dni: null, role: null };
+  }
+  return {
+    name,
+    dni: dbUser.document_id ? String(dbUser.document_id).trim() : null,
+    role: dbUser.primary_role || dbUser.role || null
+  };
+}
 
 export function getFindings(req: Request, res: Response) {
   try {
     const mod = req.query.module ? String(req.query.module).toUpperCase().trim() : '';
     const date = req.query.date ? String(req.query.date).trim() : '';
+    const status = req.query.status ? String(req.query.status).toUpperCase().trim() : '';
 
     if (mod && !VALID_MODULES.has(mod)) {
-      return res.status(400).json({ success: false, message: 'Módulo inválido (PUMPS, CYCLONES o TAILINGS)' });
+      return res.status(400).json({ success: false, message: 'Módulo inválido' });
+    }
+    if (status && !VALID_STATUSES.has(status)) {
+      return res.status(400).json({ success: false, message: 'Estado inválido (PENDIENTE o RESUELTO)' });
     }
 
     let sql = 'SELECT * FROM operational_findings WHERE 1=1';
@@ -31,8 +60,12 @@ export function getFindings(req: Request, res: Response) {
       sql += ' AND report_date = ?';
       params.push(date);
     }
+    if (status) {
+      sql += ' AND status = ?';
+      params.push(status);
+    }
 
-    sql += ' ORDER BY created_at DESC LIMIT 200';
+    sql += ' ORDER BY created_at DESC LIMIT 300';
     const rows = db.prepare(sql).all(...params);
     return res.json({ success: true, count: rows.length, data: rows });
   } catch (error: any) {
@@ -68,14 +101,29 @@ export function createFinding(req: AuthenticatedRequest, res: Response) {
     }
 
     const id = crypto.randomUUID();
-    const createdBy = resolveOperatorName(req.user, req.body?.created_by);
+    const reporter = resolveUserSignature(req.user, req.body?.created_by);
     const createdAt = new Date().toISOString();
 
     db.prepare(`
       INSERT INTO operational_findings (
-        id, module, report_date, shift_code, severity, category, equipment_tag, description, action_taken, photo_url, created_by, created_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    `).run(id, mod, reportDate, shiftCode, severity, category, equipmentTag, description, actionTaken, photoUrl, createdBy, createdAt);
+        id, module, report_date, shift_code, severity, category, equipment_tag, description, action_taken, photo_url, status, created_by, created_by_dni, created_by_role, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'PENDIENTE', ?, ?, ?, ?)
+    `).run(
+      id,
+      mod,
+      reportDate,
+      shiftCode,
+      severity,
+      category,
+      equipmentTag,
+      description,
+      actionTaken,
+      photoUrl,
+      reporter.name,
+      reporter.dni,
+      reporter.role,
+      createdAt
+    );
 
     const created = {
       id,
@@ -88,7 +136,16 @@ export function createFinding(req: AuthenticatedRequest, res: Response) {
       description,
       action_taken: actionTaken,
       photo_url: photoUrl,
-      created_by: createdBy,
+      status: 'PENDIENTE',
+      resolved_by: null,
+      resolved_by_dni: null,
+      resolved_by_role: null,
+      resolved_at: null,
+      resolution_note: null,
+      resolution_photo_url: null,
+      created_by: reporter.name,
+      created_by_dni: reporter.dni,
+      created_by_role: reporter.role,
       created_at: createdAt
     };
 
@@ -98,8 +155,20 @@ export function createFinding(req: AuthenticatedRequest, res: Response) {
       data: created,
       key: `basetrack_findings_${mod.toLowerCase()}`,
       deviceId: req.headers['x-device-id']?.toString() || 'server_api',
-      senderName: createdBy
+      senderName: reporter.name
     });
+
+    if (severity === 'CRITICA') {
+      pushService
+        .sendPushNotification({
+          title: '🚨 Incidente Crítico Reportado',
+          body: `${equipmentTag ? `[${equipmentTag}] ` : ''}${description.slice(0, 140)}`,
+          data: { url: '/incidents', id, module: mod, severity },
+          tag: `incident-crit-${id}`,
+          requireInteraction: true
+        })
+        .catch((err) => console.error('[Push] Error delivering critical incident push:', err));
+    }
 
     logAudit(
       req.user?.userId || null,
@@ -153,6 +222,69 @@ export function deleteFinding(req: AuthenticatedRequest, res: Response) {
     );
 
     return res.json({ success: true, message: 'Hallazgo eliminado' });
+  } catch (error: any) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+}
+
+export function updateFindingStatus(req: AuthenticatedRequest, res: Response) {
+  try {
+    const id = String(req.params.id || '').trim();
+    const status = String(req.body?.status || '').toUpperCase().trim();
+    const resolutionNote = req.body?.resolution_note ? String(req.body.resolution_note).trim().slice(0, 1000) : null;
+    const resolutionPhotoUrl = req.body?.resolution_photo_url ? String(req.body.resolution_photo_url).trim() : null;
+
+    if (!id) {
+      return res.status(400).json({ success: false, message: 'ID de incidente requerido' });
+    }
+    if (!VALID_STATUSES.has(status)) {
+      return res.status(400).json({ success: false, message: 'Estado inválido (PENDIENTE o RESUELTO)' });
+    }
+    if (resolutionPhotoUrl && resolutionPhotoUrl.length > 2_500_000) {
+      return res.status(400).json({ success: false, message: 'La fotografía de cierre excede el tamaño máximo permitido' });
+    }
+
+    const existing = db.prepare('SELECT * FROM operational_findings WHERE id = ?').get(id) as any;
+    if (!existing) {
+      return res.status(404).json({ success: false, message: 'Incidente no encontrado' });
+    }
+
+    const resolver = status === 'RESUELTO' ? resolveUserSignature(req.user, req.body?.resolved_by) : null;
+    const resolvedBy = resolver ? resolver.name : null;
+    const resolvedByDni = resolver ? resolver.dni : null;
+    const resolvedByRole = resolver ? resolver.role : null;
+    const resolvedAt = status === 'RESUELTO' ? new Date().toISOString() : null;
+    const finalNote = status === 'RESUELTO' ? resolutionNote : null;
+    const finalPhoto = status === 'RESUELTO' ? resolutionPhotoUrl : null;
+
+    db.prepare(`
+      UPDATE operational_findings
+      SET status = ?, resolved_by = ?, resolved_by_dni = ?, resolved_by_role = ?, resolved_at = ?, resolution_note = ?, resolution_photo_url = ?
+      WHERE id = ?
+    `).run(status, resolvedBy, resolvedByDni, resolvedByRole, resolvedAt, finalNote, finalPhoto, id);
+
+    const updated = db.prepare('SELECT * FROM operational_findings WHERE id = ?').get(id);
+
+    broadcastWsEvent({
+      entity: 'findings',
+      action: 'UPDATE',
+      data: updated,
+      key: `basetrack_findings_${String(existing.module || '').toLowerCase()}`,
+      deviceId: req.headers['x-device-id']?.toString() || 'server_api',
+      senderName: resolvedBy || req.user?.fullName || req.user?.username || 'system'
+    });
+
+    logAudit(
+      req.user?.userId || null,
+      req.user?.username || 'system',
+      'UPDATE',
+      'OPERATIONAL_FINDING',
+      id,
+      `Incidente marcado como ${status}`,
+      req.ip || '127.0.0.1'
+    );
+
+    return res.json({ success: true, data: updated });
   } catch (error: any) {
     return res.status(500).json({ success: false, message: error.message });
   }

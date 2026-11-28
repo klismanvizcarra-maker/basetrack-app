@@ -192,6 +192,9 @@ import { serverErrorMessage } from '../utils/http-error.util';
                 <div class="finding-card-main">
                   <div class="finding-card-top">
                     <span class="finding-code">H-{{ padIndex(findings().length - i) }}</span>
+                    <span class="status-badge" [attr.data-status]="item.status || 'PENDIENTE'">
+                      {{ (item.status || 'PENDIENTE') === 'RESUELTO' ? 'RESUELTO' : 'PENDIENTE' }}
+                    </span>
                     <span class="sev-badge" [attr.data-sev]="item.severity || 'MEDIA'">{{ item.severity || 'MEDIA' }}</span>
                     <span class="cat-badge">{{ formatCategory(item.category) }}</span>
                     @if (item.equipment_tag) {
@@ -600,6 +603,26 @@ import { serverErrorMessage } from '../utils/http-error.util';
     .sev-badge[data-sev="MEDIA"] { background: #2563eb; }
     .sev-badge[data-sev="ALTA"] { background: #ea580c; }
     .sev-badge[data-sev="CRITICA"] { background: #dc2626; }
+
+    .status-badge {
+      padding: 0.14rem 0.5rem;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 0.66rem;
+      letter-spacing: 0.03em;
+    }
+
+    .status-badge[data-status="PENDIENTE"] {
+      background: #fef3c7;
+      color: #b45309;
+      border: 1px solid #fcd34d;
+    }
+
+    .status-badge[data-status="RESUELTO"] {
+      background: #dcfce7;
+      color: #15803d;
+      border: 1px solid #86efac;
+    }
 
     .cat-badge {
       padding: 0.14rem 0.48rem;

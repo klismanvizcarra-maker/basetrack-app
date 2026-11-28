@@ -14,6 +14,7 @@ import { VehicleChecklistService, HandoverVehicleObservation } from '../../core/
 import { getCurrentActiveShift, getLocalDateString, GuardCode } from '../../shared/utils/roster.util';
 import { siteToday } from '../../shared/utils/site-date.util';
 import { PlantParametersService } from '../../core/services/plant-parameters.service';
+import { CriticalIncidentsAlertComponent } from '../../shared/ui/critical-incidents-alert.component';
 
 export interface HandoverChecklistItem {
   id: string;
@@ -131,7 +132,7 @@ const DEFAULT_CHECKLIST: HandoverChecklistItem[] = [
   selector: 'app-shift-handover',
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,
-  imports: [CommonModule, FormsModule, ModalComponent, ShiftReportPdfComponent],
+  imports: [CommonModule, FormsModule, ModalComponent, ShiftReportPdfComponent, CriticalIncidentsAlertComponent],
   template: `
     <div class="shift-page animate-fade-in">
       <!-- Header Actions -->
@@ -183,6 +184,8 @@ const DEFAULT_CHECKLIST: HandoverChecklistItem[] = [
           </div>
         </div>
       </div>
+
+      <app-critical-incidents-alert></app-critical-incidents-alert>
 
       <!-- Live Plant Telemetry KPI Strip -->
       <div class="plant-telemetry-strip glass-panel">

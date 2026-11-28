@@ -237,6 +237,31 @@ export class NotificationService {
       });
     }
 
+    // 5. Incidentes Críticos Pendientes (Reporte de Incidentes & Hallazgos)
+    try {
+      const incidents = getRealtimeData<any[]>('basetrack_all_incidents', []);
+      if (Array.isArray(incidents)) {
+        for (const inc of incidents) {
+          if ((inc?.status || 'PENDIENTE') === 'PENDIENTE' && inc?.severity === 'CRITICA') {
+            const ts = parseServerDate(inc.created_at) || now;
+            const notifId = `incident-crit-${inc.id}`;
+            items.push({
+              id: notifId,
+              title: `🚨 Incidente Crítico${inc.equipment_tag ? ' (' + inc.equipment_tag + ')' : ''}`,
+              description: String(inc.description || 'Requiere atención inmediata'),
+              timeAgo: timeAgoLabel(ts, now),
+              severity: 'critical',
+              category: 'CRITICAL',
+              route: '/incidents',
+              equipmentTag: inc.equipment_tag || undefined,
+              isRead: readIds.has(notifId),
+              timestamp: ts
+            });
+          }
+        }
+      }
+    } catch { /* ignore */ }
+
     // Ordenar por timestamp descendente
     items.sort((a, b) => b.timestamp - a.timestamp);
     this.notifications.set(items);
