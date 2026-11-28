@@ -96,6 +96,10 @@
 | `TASK-133` | Mejora de UX y validacion en registro de relevo de guardia | frontend-agent | `DONE` | `0/3` | Validacion anti-supervisor duplicado en modal, boton Marcar todos Conforme, target de tonelaje dinamico, fecha operativa UTC-5 visible y canal radial real con verify en 0 |
 | `TASK-134` | Fix UX modal relevo: corregir solapamiento boton Ahora y alerta interactiva de checklist | frontend-agent | `DONE` | `0/3` | mtc-add-row sin solapamiento de boton Ahora, alerta de checklist con contador y botones Ir al Checklist / Marcar todos Conforme, y verify en 0 |
 | `TASK-135` | Bug: corregir edicion de hora en Ciclones que desaparece filas y revisar UX de tablas | frontend-agent | `DONE` | `0/3` | Editar HORA en 1ra/2da Estacion Ciclones actualiza ambos registros sin desaparecer ni perder foco mientras se escribe, y verify en 0 |
+| `TASK-136` | Backend: tabla operational_findings, API /api/findings, WS, contratos y tests | backend-agent | `DONE` | `0/3` | Tabla operational_findings en db.ts, endpoints GET/POST/DELETE /api/findings con RBAC y WS, contracts.json validado y test en api.test.ts |
+| `TASK-137` | Frontend: reporte de hallazgos con foto en Bombas, Ciclones y Reporte de Descarga + PDFs | frontend-agent | `DONE` | `0/3` | OperationalFindingsComponent reutilizable en 3 vistas, foto opcional comprimida, exportacion en 3 PDFs, renombre Reporte de Descarga y verify en 0 |
+| `TASK-138` | Mejorar Reporte de Hallazgos con severidad, categoría, tag de equipo, acción inmediata y diseño industrial en UI y PDF | frontend-agent | `DONE` | `0/3` | 1. SQLite y API soportan severity, category, equipment_tag y action_taken. 2. UI web con contadores de severidad, dropzone de foto y tarjetas industriales. 3. PDF con resumen ejecutivo y ficha técnica de auditoría. 4. npm run verify en verde. |
+| `TASK-139` | Separar Reporte de Hallazgos en CYCLONES_1 y CYCLONES_2 por estación | frontend-agent | `DONE` | `0/3` | 1. Backend y SQLite aceptan CYCLONES_1 y CYCLONES_2 con migración segura. 2. Sub-pestañas 1RA y 2DA estación muestran y exportan hallazgos independientes. 3. npm run verify en verde. |
 
 > **Estados Válidos**: `BACKLOG` | `TODO` | `IN_PROGRESS` | `IN_REVIEW_QA` | `AWAITING_HUMAN_APPROVAL` | `BLOCKED` | `DONE`
 
@@ -163,3 +167,11 @@
 | `2026-11-27` | orchestrator-agent | orchestrator-agent | `TASK-134` | Aprobada por QA -> DONE. Sin lección: Correcciones UX de modal de relevo aprobadas. |
 | `2026-11-27` | frontend-agent | orchestrator-agent | `TASK-135` | Corregida edicion estable de hora en Ciclones con type=time, trackBy estable y guardia anti-eco. Comandos: `npm run verify` |
 | `2026-11-27` | orchestrator-agent | orchestrator-agent | `TASK-135` | Aprobada por QA -> DONE. Lección: LL-002. |
+| `2026-11-27` | backend-agent | orchestrator-agent | `TASK-136` | Backend: tabla operational_findings, API /api/findings, WS, contratos y tests. Comandos: `./.agents/scripts/validate-state.sh` |
+| `2026-11-27` | orchestrator-agent | orchestrator-agent | `TASK-136` | Aprobada por QA -> DONE. Sin lección: Backend findings API y 50/50 tests aprobados. |
+| `2026-11-27` | frontend-agent | orchestrator-agent | `TASK-137` | Frontend: reporte de hallazgos con foto en Bombas, Ciclones y Reporte de Descarga + PDFs. Comandos: `./.agents/scripts/validate-state.sh` |
+| `2026-11-27` | orchestrator-agent | orchestrator-agent | `TASK-137` | Aprobada por QA -> DONE. Sin lección: Componente de hallazgos, 3 PDFs, renombre a Reporte de Descarga y 37/37 tests Vitest aprobados. |
+| `2026-11-27` | frontend-agent | orchestrator-agent | `TASK-138` | Mejorar Reporte de Hallazgos con severidad, categoría, tag de equipo, acción inmediata y diseño industrial en UI y PDF. Comandos: `./.agents/scripts/validate-state.sh` |
+| `2026-11-27` | orchestrator-agent | orchestrator-agent | `TASK-138` | Aprobada por QA -> DONE. Sin lección: Reporte de Hallazgos mejorado con severidad, categoría, tag, acción inmediata y diseño industrial en UI y PDF. |
+| `2026-11-27` | frontend-agent | orchestrator-agent | `TASK-139` | Separar Reporte de Hallazgos en CYCLONES_1 y CYCLONES_2 por estación. Comandos: `./.agents/scripts/validate-state.sh` |
+| `2026-11-27` | orchestrator-agent | orchestrator-agent | `TASK-139` | Aprobada por QA -> DONE. Sin lección: Hallazgos independientes por estación en Ciclones (CYCLONES_1 y CYCLONES_2) verificados. |

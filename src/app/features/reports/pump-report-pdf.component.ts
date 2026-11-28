@@ -6,12 +6,14 @@ import { CrewService } from '../../core/services/crew.service';
 import { copyToClipboard } from '../../core/utils/clipboard.util';
 import { getCurrentActiveShift } from '../../shared/utils/roster.util';
 import { getRealtimeData } from '../../core/storage/local-store.util';
+import { OperationalFinding } from '../../core/services/findings.service';
+import { PdfFindingsSectionComponent } from './pdf-findings-section.component';
 
 @Component({
   selector: 'app-pump-report-pdf',
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, PdfFindingsSectionComponent],
   template: `
     <div class="report-backdrop" *ngIf="isOpen" (click)="onBackdropClick($event)">
       <div class="report-modal-wrapper animate-scale-in" (click)="$event.stopPropagation()">
@@ -268,6 +270,9 @@ import { getRealtimeData } from '../../core/storage/local-store.util';
               </div>
             </div>
           </div>
+
+          <!-- HALLAZGOS OPERACIONALES -->
+          <app-pdf-findings-section [findings]="findings"></app-pdf-findings-section>
 
           <!-- FIRMAS OFICIALES -->
           <div class="signatures-grid">
@@ -940,6 +945,7 @@ export class PumpReportPdfComponent implements OnInit {
 
   @Input() sheet: PumpStationSheet | null = null;
   @Input() pumps: PumpReport[] = [];
+  @Input() findings: OperationalFinding[] = [];
   
   private _isOpen = false;
   @Input() set isOpen(val: boolean) {

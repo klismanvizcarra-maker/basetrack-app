@@ -7,6 +7,8 @@ import { ModalComponent } from '../../shared/ui/modal.component';
 import { OfflineSyncService } from '../../core/offline/offline-sync.service';
 import { getRealtimeData, saveRealtimeData } from '../../core/storage/local-store.util';
 import { TailingsReportPdfComponent } from '../reports/tailings-report-pdf.component';
+import { OperationalFindingsComponent } from '../../shared/ui/operational-findings.component';
+import { FindingsService } from '../../core/services/findings.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { CrewService } from '../../core/services/crew.service';
 import { getCurrentActiveShift } from '../../shared/utils/roster.util';
@@ -34,12 +36,12 @@ export interface TailingsReport {
   selector: 'app-tailings',
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,
-  imports: [CommonModule, RouterModule, FormsModule, ModalComponent, TailingsReportPdfComponent],
+  imports: [CommonModule, RouterModule, FormsModule, ModalComponent, TailingsReportPdfComponent, OperationalFindingsComponent],
   template: `
     <div class="tailings-page animate-fade-in">
       <div class="page-top-bar no-print">
         <div>
-          <h2>Presa de Relaves & Descarga</h2>
+          <h2>Reporte de Descarga</h2>
           <p class="section-sub">Espesamiento de pulpas, porcentaje de sólidos y estabilidad de presa</p>
         </div>
         <div class="top-actions">
@@ -144,6 +146,13 @@ export interface TailingsReport {
         </div>
       </div>
 
+      <!-- Reporte de Hallazgos Operacionales -->
+      <app-operational-findings
+        class="no-print"
+        module="TAILINGS"
+        moduleTitle="Reporte de Descarga">
+      </app-operational-findings>
+
       <!-- Modal Create -->
       <app-modal [isOpen]="isCreateModalOpen" [title]="'Registrar Nueva Lectura de Presa / Espesador'" (close)="isCreateModalOpen = false">
         <form (ngSubmit)="saveTailings()" class="modal-form">
@@ -211,6 +220,7 @@ export interface TailingsReport {
       <app-tailings-report-pdf
         [isOpen]="isPdfModalOpen"
         [items]="tailings"
+        [findings]="findingsService.getFindings('TAILINGS')"
         (close)="isPdfModalOpen = false">
       </app-tailings-report-pdf>
     </div>
@@ -404,6 +414,7 @@ export class TailingsComponent implements OnInit, OnDestroy {
   plantParamsService = inject(PlantParametersService);
   private cdr = inject(ChangeDetectorRef);
   private ngZone = inject(NgZone);
+  public findingsService = inject(FindingsService);
 
   tailings: TailingsReport[] = [];
   isCreateModalOpen = false;

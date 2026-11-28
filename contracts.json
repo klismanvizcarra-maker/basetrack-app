@@ -566,6 +566,86 @@
           }
         }
       }
+    },
+    {
+      "id": "findings-get",
+      "method": "GET",
+      "path": "/findings",
+      "summary": "Listar hallazgos operacionales por módulo (PUMPS, CYCLONES, TAILINGS) y fecha",
+      "auth": true,
+      "request": {
+        "headers": {
+          "Authorization": "Bearer <token>"
+        },
+        "query": {
+          "module": "PUMPS | CYCLONES | CYCLONES_1 | CYCLONES_2 | TAILINGS",
+          "date": "string (YYYY-MM-DD)"
+        }
+      },
+      "responses": {
+        "200": {
+          "description": "Lista de hallazgos",
+          "body": {
+            "success": "boolean",
+            "count": "number",
+            "data": "array<OperationalFinding>"
+          }
+        }
+      }
+    },
+    {
+      "id": "findings-post",
+      "method": "POST",
+      "path": "/findings",
+      "summary": "Registrar nuevo hallazgo operacional con descripción y fotografía opcional",
+      "auth": true,
+      "request": {
+        "headers": {
+          "Authorization": "Bearer <token>",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "module": "PUMPS | CYCLONES | CYCLONES_1 | CYCLONES_2 | TAILINGS",
+          "report_date": "string (YYYY-MM-DD)",
+          "shift_code": "G1 | G2 | G3 | G4",
+          "severity": "BAJA | MEDIA | ALTA | CRITICA (optional)",
+          "category": "OPERACION | MECANICA | ELECTRICA | INSTRUMENTACION | SEGURIDAD (optional)",
+          "equipment_tag": "string | null (optional)",
+          "action_taken": "string | null (optional)",
+          "description": "string",
+          "photo_url": "string | null"
+        }
+      },
+      "responses": {
+        "201": {
+          "description": "Hallazgo registrado",
+          "body": {
+            "success": "boolean",
+            "data": "object (OperationalFinding)"
+          }
+        }
+      }
+    },
+    {
+      "id": "findings-delete",
+      "method": "DELETE",
+      "path": "/findings/:id",
+      "summary": "Eliminar hallazgo operacional (requiere CAN_DELETE_RECORDS)",
+      "auth": true,
+      "request": {
+        "headers": {
+          "Authorization": "Bearer <token>"
+        }
+      },
+      "responses": {
+        "200": {
+          "description": "Hallazgo eliminado",
+          "body": {
+            "success": "boolean",
+            "message": "string"
+          }
+        }
+      }
     }
   ],
   "commonSchemas": {

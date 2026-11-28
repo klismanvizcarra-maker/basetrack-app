@@ -8,6 +8,8 @@ import { ModalComponent } from '../../shared/ui/modal.component';
 import { OfflineSyncService } from '../../core/offline/offline-sync.service';
 import { getRealtimeData, saveRealtimeData } from '../../core/storage/local-store.util';
 import { PumpReportPdfComponent } from '../reports/pump-report-pdf.component';
+import { OperationalFindingsComponent } from '../../shared/ui/operational-findings.component';
+import { FindingsService } from '../../core/services/findings.service';
 import { CrewService } from '../../core/services/crew.service';
 import { getCurrentActiveShift } from '../../shared/utils/roster.util';
 import { AuthService } from '../../core/auth/auth.service';
@@ -125,7 +127,7 @@ export interface ShiftHistorySummary {
   selector: 'app-pumps',
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,
-  imports: [CommonModule, FormsModule, ModalComponent, PumpReportPdfComponent],
+  imports: [CommonModule, FormsModule, ModalComponent, PumpReportPdfComponent, OperationalFindingsComponent],
   template: `
     <div class="pumps-page animate-fade-in">
       <!-- Top Action Bar -->
@@ -880,6 +882,15 @@ export interface ShiftHistorySummary {
 
       </div>
 
+      <!-- Reporte de Hallazgos Operacionales -->
+      <app-operational-findings
+        class="no-print"
+        module="PUMPS"
+        moduleTitle="Reporte de Bombas"
+        [reportDate]="sheet.report_date"
+        [shiftCode]="sheet.shift_code">
+      </app-operational-findings>
+
       <!-- MODAL: CIERRE DE TURNO & GUARDADO DE PROMEDIOS -->
       <app-modal [isOpen]="isCloseShiftModalOpen" [title]="'Cierre Oficial de Turno - Estación de Bombas'" (close)="isCloseShiftModalOpen = false">
         <div class="close-shift-modal-body">
@@ -1161,6 +1172,7 @@ export interface ShiftHistorySummary {
         [isOpen]="isPdfModalOpen"
         [sheet]="sheet"
         [pumps]="pumps"
+        [findings]="findingsService.getFindings('PUMPS')"
         (close)="isPdfModalOpen = false">
       </app-pump-report-pdf>
     </div>
@@ -2912,6 +2924,7 @@ export class PumpsComponent implements OnInit, OnDestroy {
   offlineSync = inject(OfflineSyncService);
   private crewService = inject(CrewService);
   private authService = inject(AuthService);
+  public findingsService = inject(FindingsService);
 
   activeTab: 'REPORT' | 'TELEMETRY' | 'HISTORY' = 'REPORT';
   shiftHistoryList: PumpShiftClosure[] = [];

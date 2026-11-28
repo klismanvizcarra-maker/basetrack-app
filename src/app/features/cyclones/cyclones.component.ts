@@ -7,6 +7,8 @@ import { ModalComponent } from '../../shared/ui/modal.component';
 import { OfflineSyncService } from '../../core/offline/offline-sync.service';
 import { getRealtimeData, saveRealtimeData } from '../../core/storage/local-store.util';
 import { CycloneReportPdfComponent } from '../reports/cyclone-report-pdf.component';
+import { OperationalFindingsComponent } from '../../shared/ui/operational-findings.component';
+import { FindingsService, FindingModule } from '../../core/services/findings.service';
 import { getCurrentActiveShift } from '../../shared/utils/roster.util';
 import { 
   classifyDamSandAptitude, 
@@ -67,7 +69,7 @@ export interface GeneralAverages {
   selector: 'app-cyclones',
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,
-  imports: [CommonModule, FormsModule, ModalComponent, CycloneReportPdfComponent],
+  imports: [CommonModule, FormsModule, ModalComponent, CycloneReportPdfComponent, OperationalFindingsComponent],
   template: `
     <div class="cyclones-page animate-fade-in">
       <!-- Top Action Bar -->
@@ -716,6 +718,15 @@ export interface GeneralAverages {
         </div>
       </div>
 
+      <!-- Reporte de Hallazgos Operacionales Independiente por Estación -->
+      <app-operational-findings
+        class="no-print"
+        [module]="activeFindingsModule"
+        [moduleTitle]="activeFindingsTitle"
+        [reportDate]="filterDate || undefined"
+        [shiftCode]="selectedShift === 'ALL' ? undefined : selectedShift">
+      </app-operational-findings>
+
       <!-- MODAL: Registrar Muestreo de Estación (% Sólidos & % Malla 200) -->
       <app-modal [isOpen]="isSampleModalOpen" [title]="'Registrar Muestreo de Estación'" (close)="isSampleModalOpen = false">
         <form (ngSubmit)="saveStationSample()" class="modal-form">
@@ -936,6 +947,7 @@ export interface GeneralAverages {
         [station]="selectedStation"
         [shiftCode]="selectedShift"
         [averages]="generalAverages"
+        [findings]="findingsService.getFindings(activeFindingsModule)"
         (close)="isPdfModalOpen = false">
       </app-cyclone-report-pdf>
     </div>
@@ -2570,6 +2582,17 @@ export class CyclonesComponent implements OnInit, OnDestroy {
   offlineSync = inject(OfflineSyncService);
   private cdr = inject(ChangeDetectorRef);
   private ngZone = inject(NgZone);
+  public findingsService = inject(FindingsService);
+
+  get activeFindingsModule(): FindingModule {
+    return this.selectedStation === '1RA ESTACIÓN CICLONES' ? 'CYCLONES_1' : 'CYCLONES_2';
+  }
+
+  get activeFindingsTitle(): string {
+    return this.selectedStation === '1RA ESTACIÓN CICLONES'
+      ? '1ra Estación (CY1/2)'
+      : '2da Estación (CY3/4)';
+  }
 
   activeView: 'TABLE' | 'METALLURGY' = 'TABLE';
   hoveredTrendPoint: any = null;

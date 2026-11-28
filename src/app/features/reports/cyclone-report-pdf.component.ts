@@ -7,12 +7,14 @@ import { PlantParametersService } from '../../core/services/plant-parameters.ser
 import { copyToClipboard } from '../../core/utils/clipboard.util';
 import { getCurrentActiveShift } from '../../shared/utils/roster.util';
 import { getRealtimeData } from '../../core/storage/local-store.util';
+import { OperationalFinding } from '../../core/services/findings.service';
+import { PdfFindingsSectionComponent } from './pdf-findings-section.component';
 
 @Component({
   selector: 'app-cyclone-report-pdf',
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, PdfFindingsSectionComponent],
   template: `
     <div class="report-backdrop" *ngIf="isOpen" (click)="onBackdropClick($event)">
       <div class="report-modal-wrapper animate-scale-in" (click)="$event.stopPropagation()">
@@ -190,6 +192,9 @@ import { getRealtimeData } from '../../core/storage/local-store.util';
               <ng-template #noObs>Sin observaciones registradas.</ng-template>
             </div>
           </div>
+
+          <!-- HALLAZGOS OPERACIONALES -->
+          <app-pdf-findings-section [findings]="findings"></app-pdf-findings-section>
 
           <!-- 4. FIRMAS OFICIALES -->
           <div class="signatures-grid">
@@ -720,6 +725,7 @@ export class CycloneReportPdfComponent implements OnInit {
   @Input() station: string = '2DA ESTACIÓN CICLONES';
   @Input() shiftCode: string = 'G1';
   @Input() averages: GeneralAverages | null = null;
+  @Input() findings: OperationalFinding[] = [];
   
   private _isOpen = false;
   @Input() set isOpen(val: boolean) {

@@ -112,6 +112,22 @@ export function initDatabase() {
       updated_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
 
+    -- Operational Findings (Reporte de Hallazgos en Bombas, Ciclones y Descarga)
+    CREATE TABLE IF NOT EXISTS operational_findings (
+      id TEXT PRIMARY KEY,
+      module TEXT NOT NULL CHECK(module IN ('PUMPS', 'CYCLONES', 'CYCLONES_1', 'CYCLONES_2', 'TAILINGS')),
+      report_date TEXT NOT NULL,
+      shift_code TEXT NOT NULL DEFAULT 'G1',
+      severity TEXT NOT NULL DEFAULT 'MEDIA',
+      category TEXT NOT NULL DEFAULT 'OPERACION',
+      equipment_tag TEXT,
+      description TEXT NOT NULL,
+      action_taken TEXT,
+      photo_url TEXT,
+      created_by TEXT NOT NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
     -- Pump Shift Closures (Cierre Formal de Turno & Historial de Promedios)
     CREATE TABLE IF NOT EXISTS pump_shift_closures (
       id TEXT PRIMARY KEY,
@@ -311,6 +327,22 @@ export function initDatabase() {
       updated_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
 
+    -- Operational Findings (Reporte de Hallazgos en Bombas, Ciclones y Descarga)
+    CREATE TABLE IF NOT EXISTS operational_findings (
+      id TEXT PRIMARY KEY,
+      module TEXT NOT NULL CHECK(module IN ('PUMPS', 'CYCLONES', 'CYCLONES_1', 'CYCLONES_2', 'TAILINGS')),
+      report_date TEXT NOT NULL,
+      shift_code TEXT NOT NULL DEFAULT 'G1',
+      severity TEXT NOT NULL DEFAULT 'MEDIA',
+      category TEXT NOT NULL DEFAULT 'OPERACION',
+      equipment_tag TEXT,
+      description TEXT NOT NULL,
+      action_taken TEXT,
+      photo_url TEXT,
+      created_by TEXT NOT NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
     -- Vehicle Pre-Use Checklists (Camionetas Mineras 4x4)
     CREATE TABLE IF NOT EXISTS vehicle_checklists (
       id TEXT PRIMARY KEY,
@@ -382,6 +414,22 @@ export function initDatabase() {
       updated_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
 
+    -- Operational Findings (Reporte de Hallazgos en Bombas, Ciclones y Descarga)
+    CREATE TABLE IF NOT EXISTS operational_findings (
+      id TEXT PRIMARY KEY,
+      module TEXT NOT NULL CHECK(module IN ('PUMPS', 'CYCLONES', 'CYCLONES_1', 'CYCLONES_2', 'TAILINGS')),
+      report_date TEXT NOT NULL,
+      shift_code TEXT NOT NULL DEFAULT 'G1',
+      severity TEXT NOT NULL DEFAULT 'MEDIA',
+      category TEXT NOT NULL DEFAULT 'OPERACION',
+      equipment_tag TEXT,
+      description TEXT NOT NULL,
+      action_taken TEXT,
+      photo_url TEXT,
+      created_by TEXT NOT NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
     -- Indexes for performance
     CREATE INDEX IF NOT EXISTS idx_pumps_tag ON pump_reports(tag);
     CREATE INDEX IF NOT EXISTS idx_pumps_created ON pump_reports(created_at);
@@ -402,6 +450,7 @@ export function initDatabase() {
     CREATE INDEX IF NOT EXISTS idx_pump_shift_closures ON pump_shift_closures(report_date, shift_code);
     CREATE INDEX IF NOT EXISTS idx_push_user_id ON push_subscriptions(user_id);
     CREATE INDEX IF NOT EXISTS idx_push_endpoint ON push_subscriptions(endpoint);
+    CREATE INDEX IF NOT EXISTS idx_findings_module_date ON operational_findings(module, report_date DESC);
   `);
 
   // Safe migration: remove CHECK constraint on vehicle_plate from existing vehicle_checklists if present
@@ -542,6 +591,56 @@ export function initDatabase() {
     }
   } catch (e) {
     console.warn('[Database] users columns migration check:', e);
+  }
+
+  // Safe migration: add extended technical fields to operational_findings
+  try {
+    const findingCols = db.prepare('PRAGMA table_info(operational_findings)').all() as any[];
+    if (findingCols.length > 0) {
+      if (!findingCols.some((c: any) => c.name === 'severity')) {
+        db.exec("ALTER TABLE operational_findings ADD COLUMN severity TEXT NOT NULL DEFAULT 'MEDIA';");
+      }
+      if (!findingCols.some((c: any) => c.name === 'category')) {
+        db.exec("ALTER TABLE operational_findings ADD COLUMN category TEXT NOT NULL DEFAULT 'OPERACION';");
+      }
+      if (!findingCols.some((c: any) => c.name === 'equipment_tag')) {
+        db.exec('ALTER TABLE operational_findings ADD COLUMN equipment_tag TEXT;');
+      }
+      if (!findingCols.some((c: any) => c.name === 'action_taken')) {
+        db.exec('ALTER TABLE operational_findings ADD COLUMN action_taken TEXT;');
+      }
+    }
+    // Safe migration: expand CHECK(module IN (...)) to allow CYCLONES_1 and CYCLONES_2
+    const findingTbl = db.prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name='operational_findings'").get() as { sql?: string } | undefined;
+    if (findingTbl?.sql && !findingTbl.sql.includes('CYCLONES_1')) {
+      db.exec(`
+        CREATE TABLE operational_findings_v2 (
+          id TEXT PRIMARY KEY,
+          module TEXT NOT NULL CHECK(module IN ('PUMPS', 'CYCLONES', 'CYCLONES_1', 'CYCLONES_2', 'TAILINGS')),
+          report_date TEXT NOT NULL,
+          shift_code TEXT NOT NULL DEFAULT 'G1',
+          severity TEXT NOT NULL DEFAULT 'MEDIA',
+          category TEXT NOT NULL DEFAULT 'OPERACION',
+          equipment_tag TEXT,
+          description TEXT NOT NULL,
+          action_taken TEXT,
+          photo_url TEXT,
+          created_by TEXT NOT NULL,
+          created_at TEXT NOT NULL DEFAULT (datetime('now'))
+        );
+        INSERT INTO operational_findings_v2 (
+          id, module, report_date, shift_code, severity, category, equipment_tag, description, action_taken, photo_url, created_by, created_at
+        )
+        SELECT id, module, report_date, shift_code, severity, category, equipment_tag, description, action_taken, photo_url, created_by, created_at
+        FROM operational_findings;
+        DROP TABLE operational_findings;
+        ALTER TABLE operational_findings_v2 RENAME TO operational_findings;
+        CREATE INDEX IF NOT EXISTS idx_findings_module_date ON operational_findings(module, report_date);
+      `);
+      console.log('[Database] Upgraded operational_findings CHECK constraint for CYCLONES_1 and CYCLONES_2.');
+    }
+  } catch (e) {
+    console.warn('[Database] operational_findings columns migration check:', e);
   }
 
   // Safe migration: upgrade users table to remove restrictive shift CHECK and map to G1-G4
