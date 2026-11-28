@@ -44,6 +44,12 @@ import { FindingSeverity, OperationalFinding } from '../../core/services/finding
             <div class="pdf-finding-action" *ngIf="item.action_taken">
               <strong>Acción inmediata / recomendación:</strong> {{ item.action_taken }}
             </div>
+
+            <div class="pdf-sig-row">
+              <span><strong>Reportado por:</strong> {{ item.created_by }}<ng-container *ngIf="item.created_by_dni"> (DNI {{ item.created_by_dni }})</ng-container></span>
+              <span *ngIf="item.status === 'RESUELTO'"><strong>Resuelto por:</strong> {{ item.resolved_by || 'Registrado' }}<ng-container *ngIf="item.resolved_by_dni"> (DNI {{ item.resolved_by_dni }})</ng-container></span>
+              <span *ngIf="item.status !== 'RESUELTO'" class="pdf-sig-pending">Estado: PENDIENTE</span>
+            </div>
           </div>
 
           <div class="pdf-finding-photo-box" *ngIf="item.photo_url">
@@ -226,6 +232,22 @@ import { FindingSeverity, OperationalFinding } from '../../core/services/finding
       color: #14532d;
       font-size: 8.5px;
       line-height: 1.3;
+    }
+
+    .pdf-sig-row {
+      margin-top: 4px;
+      padding-top: 3px;
+      border-top: 1px dashed #cbd5e1;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 7.8px;
+      color: #334155;
+    }
+
+    .pdf-sig-pending {
+      color: #b45309;
+      font-weight: 700;
     }
 
     .pdf-finding-photo-box {

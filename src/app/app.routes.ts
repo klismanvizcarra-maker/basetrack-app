@@ -49,6 +49,11 @@ export const routes: Routes = [
         loadComponent: () => import('./features/tailings/tailings.component').then(m => m.TailingsComponent)
       },
       {
+        path: 'incidents',
+        data: { permission: 'CAN_VIEW_OPERATIONS' },
+        loadComponent: () => import('./features/incidents/incidents.component').then(m => m.IncidentsComponent)
+      },
+      {
         path: 'flowsheet',
         data: { permission: 'VIEW_FLOWSHEET' },
         loadComponent: () => import('./features/flowsheet/flowsheet.component').then(m => m.FlowsheetComponent)

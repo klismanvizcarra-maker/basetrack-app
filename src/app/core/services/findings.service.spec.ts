@@ -148,4 +148,53 @@ describe('FindingsService', () => {
 
     expect(service.getFindings('PUMPS').length).toBe(0);
   });
+
+  it('should load all incidents and update status to RESUELTO', async () => {
+    const loadPromise = service.loadAllIncidents();
+    const req = httpMock.expectOne((r) => r.method === 'GET' && r.url.endsWith('/findings'));
+    req.flush({
+      success: true,
+      count: 1,
+      data: [
+        {
+          id: 99,
+          module: 'INCIDENTS',
+          report_date: '2026-11-27',
+          severity: 'ALTA',
+          status: 'PENDIENTE',
+          description: 'Sensor de nivel sin señal',
+          created_by: 'Operador',
+          created_at: '2026-11-27T10:00:00Z'
+        }
+      ]
+    });
+    await loadPromise;
+    expect(service.allIncidents().length).toBe(1);
+
+    const patchPromise = service.updateFindingStatus(99, 'RESUELTO', 'Cable reconectado', 'data:image/jpeg;base64,xyz');
+    const patchReq = httpMock.expectOne((r) => r.method === 'PATCH' && r.url.includes('/findings/99/status'));
+    expect(patchReq.request.body.status).toBe('RESUELTO');
+    expect(patchReq.request.body.resolution_photo_url).toBe('data:image/jpeg;base64,xyz');
+    patchReq.flush({
+      success: true,
+      data: {
+        id: 99,
+        module: 'INCIDENTS',
+        report_date: '2026-11-27',
+        severity: 'ALTA',
+        status: 'RESUELTO',
+        resolution_note: 'Cable reconectado',
+        resolved_by: 'Operador',
+        resolved_by_dni: '41234567',
+        resolved_by_role: 'OPERADOR_BOMBAS',
+        resolved_at: '2026-11-27T11:00:00Z',
+        description: 'Sensor de nivel sin señal',
+        created_by: 'Operador',
+        created_at: '2026-11-27T10:00:00Z'
+      }
+    });
+    await patchPromise;
+    expect(service.allIncidents()[0].status).toBe('RESUELTO');
+    expect(service.allIncidents()[0].resolved_by_dni).toBe('41234567');
+  });
 });

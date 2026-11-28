@@ -578,7 +578,7 @@
           "Authorization": "Bearer <token>"
         },
         "query": {
-          "module": "PUMPS | CYCLONES | CYCLONES_1 | CYCLONES_2 | TAILINGS",
+          "module": "PUMPS | CYCLONES | CYCLONES_1 | CYCLONES_2 | TAILINGS | INCIDENTS",
           "date": "string (YYYY-MM-DD)"
         }
       },
@@ -605,7 +605,7 @@
           "Content-Type": "application/json"
         },
         "body": {
-          "module": "PUMPS | CYCLONES | CYCLONES_1 | CYCLONES_2 | TAILINGS",
+          "module": "PUMPS | CYCLONES | CYCLONES_1 | CYCLONES_2 | TAILINGS | INCIDENTS",
           "report_date": "string (YYYY-MM-DD)",
           "shift_code": "G1 | G2 | G3 | G4",
           "severity": "BAJA | MEDIA | ALTA | CRITICA (optional)",
@@ -619,6 +619,33 @@
       "responses": {
         "201": {
           "description": "Hallazgo registrado",
+          "body": {
+            "success": "boolean",
+            "data": "object (OperationalFinding)"
+          }
+        }
+      }
+    },
+    {
+      "id": "findings-status-patch",
+      "method": "PATCH",
+      "path": "/findings/:id/status",
+      "summary": "Actualizar estado de resolución (PENDIENTE o RESUELTO) de un incidente",
+      "auth": true,
+      "request": {
+        "headers": {
+          "Authorization": "Bearer <token>",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "status": "PENDIENTE | RESUELTO",
+          "resolution_note": "string | null (optional)",
+          "resolution_photo_url": "string | null (optional)"
+        }
+      },
+      "responses": {
+        "200": {
+          "description": "Estado actualizado",
           "body": {
             "success": "boolean",
             "data": "object (OperationalFinding)"

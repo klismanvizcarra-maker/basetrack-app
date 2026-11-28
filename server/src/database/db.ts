@@ -115,7 +115,7 @@ export function initDatabase() {
     -- Operational Findings (Reporte de Hallazgos en Bombas, Ciclones y Descarga)
     CREATE TABLE IF NOT EXISTS operational_findings (
       id TEXT PRIMARY KEY,
-      module TEXT NOT NULL CHECK(module IN ('PUMPS', 'CYCLONES', 'CYCLONES_1', 'CYCLONES_2', 'TAILINGS')),
+      module TEXT NOT NULL CHECK(module IN ('PUMPS', 'CYCLONES', 'CYCLONES_1', 'CYCLONES_2', 'TAILINGS', 'INCIDENTS')),
       report_date TEXT NOT NULL,
       shift_code TEXT NOT NULL DEFAULT 'G1',
       severity TEXT NOT NULL DEFAULT 'MEDIA',
@@ -124,7 +124,16 @@ export function initDatabase() {
       description TEXT NOT NULL,
       action_taken TEXT,
       photo_url TEXT,
+      status TEXT NOT NULL DEFAULT 'PENDIENTE',
+      resolved_by TEXT,
+      resolved_by_dni TEXT,
+      resolved_by_role TEXT,
+      resolved_at TEXT,
+      resolution_note TEXT,
+      resolution_photo_url TEXT,
       created_by TEXT NOT NULL,
+      created_by_dni TEXT,
+      created_by_role TEXT,
       created_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
 
@@ -330,7 +339,7 @@ export function initDatabase() {
     -- Operational Findings (Reporte de Hallazgos en Bombas, Ciclones y Descarga)
     CREATE TABLE IF NOT EXISTS operational_findings (
       id TEXT PRIMARY KEY,
-      module TEXT NOT NULL CHECK(module IN ('PUMPS', 'CYCLONES', 'CYCLONES_1', 'CYCLONES_2', 'TAILINGS')),
+      module TEXT NOT NULL CHECK(module IN ('PUMPS', 'CYCLONES', 'CYCLONES_1', 'CYCLONES_2', 'TAILINGS', 'INCIDENTS')),
       report_date TEXT NOT NULL,
       shift_code TEXT NOT NULL DEFAULT 'G1',
       severity TEXT NOT NULL DEFAULT 'MEDIA',
@@ -339,7 +348,16 @@ export function initDatabase() {
       description TEXT NOT NULL,
       action_taken TEXT,
       photo_url TEXT,
+      status TEXT NOT NULL DEFAULT 'PENDIENTE',
+      resolved_by TEXT,
+      resolved_by_dni TEXT,
+      resolved_by_role TEXT,
+      resolved_at TEXT,
+      resolution_note TEXT,
+      resolution_photo_url TEXT,
       created_by TEXT NOT NULL,
+      created_by_dni TEXT,
+      created_by_role TEXT,
       created_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
 
@@ -417,7 +435,7 @@ export function initDatabase() {
     -- Operational Findings (Reporte de Hallazgos en Bombas, Ciclones y Descarga)
     CREATE TABLE IF NOT EXISTS operational_findings (
       id TEXT PRIMARY KEY,
-      module TEXT NOT NULL CHECK(module IN ('PUMPS', 'CYCLONES', 'CYCLONES_1', 'CYCLONES_2', 'TAILINGS')),
+      module TEXT NOT NULL CHECK(module IN ('PUMPS', 'CYCLONES', 'CYCLONES_1', 'CYCLONES_2', 'TAILINGS', 'INCIDENTS')),
       report_date TEXT NOT NULL,
       shift_code TEXT NOT NULL DEFAULT 'G1',
       severity TEXT NOT NULL DEFAULT 'MEDIA',
@@ -426,7 +444,16 @@ export function initDatabase() {
       description TEXT NOT NULL,
       action_taken TEXT,
       photo_url TEXT,
+      status TEXT NOT NULL DEFAULT 'PENDIENTE',
+      resolved_by TEXT,
+      resolved_by_dni TEXT,
+      resolved_by_role TEXT,
+      resolved_at TEXT,
+      resolution_note TEXT,
+      resolution_photo_url TEXT,
       created_by TEXT NOT NULL,
+      created_by_dni TEXT,
+      created_by_role TEXT,
       created_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
 
@@ -609,14 +636,41 @@ export function initDatabase() {
       if (!findingCols.some((c: any) => c.name === 'action_taken')) {
         db.exec('ALTER TABLE operational_findings ADD COLUMN action_taken TEXT;');
       }
+      if (!findingCols.some((c: any) => c.name === 'status')) {
+        db.exec("ALTER TABLE operational_findings ADD COLUMN status TEXT NOT NULL DEFAULT 'PENDIENTE';");
+      }
+      if (!findingCols.some((c: any) => c.name === 'resolved_by')) {
+        db.exec('ALTER TABLE operational_findings ADD COLUMN resolved_by TEXT;');
+      }
+      if (!findingCols.some((c: any) => c.name === 'resolved_at')) {
+        db.exec('ALTER TABLE operational_findings ADD COLUMN resolved_at TEXT;');
+      }
+      if (!findingCols.some((c: any) => c.name === 'resolution_note')) {
+        db.exec('ALTER TABLE operational_findings ADD COLUMN resolution_note TEXT;');
+      }
+      if (!findingCols.some((c: any) => c.name === 'resolution_photo_url')) {
+        db.exec('ALTER TABLE operational_findings ADD COLUMN resolution_photo_url TEXT;');
+      }
+      if (!findingCols.some((c: any) => c.name === 'created_by_dni')) {
+        db.exec('ALTER TABLE operational_findings ADD COLUMN created_by_dni TEXT;');
+      }
+      if (!findingCols.some((c: any) => c.name === 'created_by_role')) {
+        db.exec('ALTER TABLE operational_findings ADD COLUMN created_by_role TEXT;');
+      }
+      if (!findingCols.some((c: any) => c.name === 'resolved_by_dni')) {
+        db.exec('ALTER TABLE operational_findings ADD COLUMN resolved_by_dni TEXT;');
+      }
+      if (!findingCols.some((c: any) => c.name === 'resolved_by_role')) {
+        db.exec('ALTER TABLE operational_findings ADD COLUMN resolved_by_role TEXT;');
+      }
     }
-    // Safe migration: expand CHECK(module IN (...)) to allow CYCLONES_1 and CYCLONES_2
+    // Safe migration: expand CHECK(module IN (...)) to allow CYCLONES_1, CYCLONES_2 and INCIDENTS
     const findingTbl = db.prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name='operational_findings'").get() as { sql?: string } | undefined;
-    if (findingTbl?.sql && !findingTbl.sql.includes('CYCLONES_1')) {
+    if (findingTbl?.sql && (!findingTbl.sql.includes('CYCLONES_1') || !findingTbl.sql.includes('INCIDENTS'))) {
       db.exec(`
         CREATE TABLE operational_findings_v2 (
           id TEXT PRIMARY KEY,
-          module TEXT NOT NULL CHECK(module IN ('PUMPS', 'CYCLONES', 'CYCLONES_1', 'CYCLONES_2', 'TAILINGS')),
+          module TEXT NOT NULL CHECK(module IN ('PUMPS', 'CYCLONES', 'CYCLONES_1', 'CYCLONES_2', 'TAILINGS', 'INCIDENTS')),
           report_date TEXT NOT NULL,
           shift_code TEXT NOT NULL DEFAULT 'G1',
           severity TEXT NOT NULL DEFAULT 'MEDIA',
@@ -625,19 +679,23 @@ export function initDatabase() {
           description TEXT NOT NULL,
           action_taken TEXT,
           photo_url TEXT,
+          status TEXT NOT NULL DEFAULT 'PENDIENTE',
+          resolved_by TEXT,
+          resolved_at TEXT,
+          resolution_note TEXT,
           created_by TEXT NOT NULL,
           created_at TEXT NOT NULL DEFAULT (datetime('now'))
         );
         INSERT INTO operational_findings_v2 (
-          id, module, report_date, shift_code, severity, category, equipment_tag, description, action_taken, photo_url, created_by, created_at
+          id, module, report_date, shift_code, severity, category, equipment_tag, description, action_taken, photo_url, status, resolved_by, resolved_at, resolution_note, created_by, created_at
         )
-        SELECT id, module, report_date, shift_code, severity, category, equipment_tag, description, action_taken, photo_url, created_by, created_at
+        SELECT id, module, report_date, shift_code, severity, category, equipment_tag, description, action_taken, photo_url, COALESCE(status, 'PENDIENTE'), resolved_by, resolved_at, resolution_note, created_by, created_at
         FROM operational_findings;
         DROP TABLE operational_findings;
         ALTER TABLE operational_findings_v2 RENAME TO operational_findings;
         CREATE INDEX IF NOT EXISTS idx_findings_module_date ON operational_findings(module, report_date);
       `);
-      console.log('[Database] Upgraded operational_findings CHECK constraint for CYCLONES_1 and CYCLONES_2.');
+      console.log('[Database] Upgraded operational_findings schema for INCIDENTS & status tracking.');
     }
   } catch (e) {
     console.warn('[Database] operational_findings columns migration check:', e);

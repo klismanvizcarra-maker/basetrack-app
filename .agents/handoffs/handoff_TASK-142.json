@@ -1,0 +1,36 @@
+{
+  "task_id": "TASK-142",
+  "summary": "Agregar doble firma automática (quien reporta y quien resuelve) en Incidentes",
+  "source_agent": "frontend-agent",
+  "target_agent": "orchestrator-agent",
+  "timestamp": "2026-11-28T02:41:55Z",
+  "iteration": 1,
+  "deliverables": [
+    { "type": "file", "path": ".agents/.task_lock/pid" },
+    { "type": "file", "path": ".agents/reviews/qa_TASK-140.md" },
+    { "type": "file", "path": ".agents/reviews/qa_TASK-141.md" },
+    { "type": "file", "path": ".agents/reviews/qa_TASK-142.md" },
+    { "type": "file", "path": "GLOBAL_STATE.md" },
+    { "type": "file", "path": "contracts.json" },
+    { "type": "file", "path": "public/version.json" },
+    { "type": "file", "path": "server/src/controllers/findings.controller.ts" },
+    { "type": "file", "path": "server/src/database/db.ts" },
+    { "type": "file", "path": "server/src/routes/index.ts" },
+    { "type": "file", "path": "server/tests/api.test.ts" },
+    { "type": "file", "path": "src/app/app.routes.ts" },
+    { "type": "file", "path": "src/app/core/constants/build-info.ts" },
+    { "type": "file", "path": "src/app/core/services/findings.service.spec.ts" },
+    { "type": "file", "path": "src/app/core/services/findings.service.ts" },
+    { "type": "file", "path": "src/app/features/dashboard/dashboard.component.ts" },
+    { "type": "file", "path": "src/app/features/incidents/incidents.component.ts" },
+    { "type": "file", "path": "src/app/features/reports/pdf-findings-section.component.ts" },
+    { "type": "file", "path": "src/app/features/shift-handover/shift-handover.component.ts" },
+    { "type": "file", "path": "src/app/layout/header/header.component.ts" },
+    { "type": "file", "path": "src/app/layout/sidebar/sidebar.component.ts" },
+    { "type": "file", "path": "src/app/shared/ui/critical-incidents-alert.component.ts" },
+    { "type": "file", "path": "src/app/shared/ui/operational-findings.component.ts" }
+  ],
+  "verification_commands": [
+    "./.agents/scripts/validate-state.sh"
+  ]
+}
