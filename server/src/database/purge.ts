@@ -16,6 +16,7 @@ export function purgeAndSetSoleAdmin() {
   db.prepare('DELETE FROM cyclone_reports').run();
   db.prepare('DELETE FROM cyclone_station_samples').run();
   db.prepare('DELETE FROM tailings_reports').run();
+  db.prepare('DELETE FROM operational_findings').run();
   db.prepare('DELETE FROM maintenance_requests').run();
   db.prepare('DELETE FROM vehicle_checklists').run();
   db.prepare('DELETE FROM vehicles').run();

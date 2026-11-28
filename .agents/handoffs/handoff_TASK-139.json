@@ -1,0 +1,40 @@
+{
+  "task_id": "TASK-139",
+  "summary": "Separar Reporte de Hallazgos en CYCLONES_1 y CYCLONES_2 por estación",
+  "source_agent": "frontend-agent",
+  "target_agent": "orchestrator-agent",
+  "timestamp": "2026-11-28T00:55:48Z",
+  "iteration": 1,
+  "deliverables": [
+    { "type": "file", "path": ".agents/.task_lock/pid" },
+    { "type": "file", "path": ".agents/reviews/qa_TASK-136.md" },
+    { "type": "file", "path": ".agents/reviews/qa_TASK-137.md" },
+    { "type": "file", "path": ".agents/reviews/qa_TASK-138.md" },
+    { "type": "file", "path": ".agents/reviews/qa_TASK-139.md" },
+    { "type": "file", "path": "GLOBAL_STATE.md" },
+    { "type": "file", "path": "contracts.json" },
+    { "type": "file", "path": "public/version.json" },
+    { "type": "file", "path": "server/src/controllers/findings.controller.ts" },
+    { "type": "file", "path": "server/src/database/db.ts" },
+    { "type": "file", "path": "server/src/database/purge.ts" },
+    { "type": "file", "path": "server/src/routes/index.ts" },
+    { "type": "file", "path": "server/tests/api.test.ts" },
+    { "type": "file", "path": "src/app/core/constants/build-info.ts" },
+    { "type": "file", "path": "src/app/core/services/findings.service.spec.ts" },
+    { "type": "file", "path": "src/app/core/services/findings.service.ts" },
+    { "type": "file", "path": "src/app/features/cyclones/cyclones.component.ts" },
+    { "type": "file", "path": "src/app/features/pumps/pumps.component.ts" },
+    { "type": "file", "path": "src/app/features/reports/cyclone-report-pdf.component.ts" },
+    { "type": "file", "path": "src/app/features/reports/pdf-findings-section.component.ts" },
+    { "type": "file", "path": "src/app/features/reports/pump-report-pdf.component.ts" },
+    { "type": "file", "path": "src/app/features/reports/tailings-report-pdf.component.ts" },
+    { "type": "file", "path": "src/app/features/tailings/tailings.component.ts" },
+    { "type": "file", "path": "src/app/layout/header/header.component.ts" },
+    { "type": "file", "path": "src/app/layout/sidebar/sidebar.component.ts" },
+    { "type": "file", "path": "src/app/shared/ui/operational-findings.component.ts" },
+    { "type": "file", "path": "src/app/shared/utils/image-compress.util.ts" }
+  ],
+  "verification_commands": [
+    "./.agents/scripts/validate-state.sh"
+  ]
+}

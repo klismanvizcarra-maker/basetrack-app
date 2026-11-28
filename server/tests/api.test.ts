@@ -1944,6 +1944,87 @@ test('49. Master Sheet: GET and POST /api/dashboard/master-sheet handles entries
   assert.strictEqual(found.bordeLibreM, 3.2);
 });
 
+test('50. Operational Findings: POST, GET and DELETE /api/findings across PUMPS, CYCLONES and TAILINGS', async () => {
+  // Rechazar módulo inválido o descripción vacía
+  const badRes = await fetch(`${baseUrl}/findings`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...authHeaders() },
+    body: JSON.stringify({ module: 'INVALID', description: 'Test' })
+  });
+  assert.strictEqual(badRes.status, 400);
+
+  const emptyDescRes = await fetch(`${baseUrl}/findings`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...authHeaders() },
+    body: JSON.stringify({ module: 'CYCLONES', description: '   ' })
+  });
+  assert.strictEqual(emptyDescRes.status, 400);
+
+  // Crear hallazgo válido con foto opcional
+  const postRes = await fetch(`${baseUrl}/findings`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...authHeaders() },
+    body: JSON.stringify({
+      module: 'CYCLONES',
+      report_date: '2026-11-27',
+      shift_code: 'G1',
+      severity: 'ALTA',
+      category: 'MECANICA',
+      equipment_tag: 'CY-03',
+      description: 'Desgaste leve en ápex de ciclón CY3',
+      action_taken: 'Programar cambio en parada de planta',
+      photo_url: 'data:image/jpeg;base64,/9j/4AAQSkZJRg=='
+    })
+  });
+  assert.strictEqual(postRes.status, 201);
+  const postJson = await postRes.json() as any;
+  assert.strictEqual(postJson.success, true);
+  assert.ok(postJson.data?.id);
+  assert.strictEqual(postJson.data.severity, 'ALTA');
+  assert.strictEqual(postJson.data.category, 'MECANICA');
+  assert.strictEqual(postJson.data.equipment_tag, 'CY-03');
+  const findingId = postJson.data.id;
+
+  // Filtrar por módulo y fecha
+  const getRes = await fetch(`${baseUrl}/findings?module=CYCLONES&date=2026-11-27`, {
+    headers: authHeaders()
+  });
+  assert.strictEqual(getRes.status, 200);
+  const getJson = await getRes.json() as any;
+  assert.strictEqual(getJson.success, true);
+  assert.ok(getJson.data.some((f: any) => f.id === findingId && f.description.includes('CY3')));
+
+  // Eliminar hallazgo
+  const delRes = await fetch(`${baseUrl}/findings/${findingId}`, {
+    method: 'DELETE',
+    headers: authHeaders()
+  });
+  assert.strictEqual(delRes.status, 200);
+
+  const afterRes = await fetch(`${baseUrl}/findings?module=CYCLONES&date=2026-11-27`, {
+    headers: authHeaders()
+  });
+  const afterJson = await afterRes.json() as any;
+  assert.ok(!afterJson.data.some((f: any) => f.id === findingId));
+
+  // Verificar independencia entre CYCLONES_1 y CYCLONES_2
+  const c1Res = await fetch(`${baseUrl}/findings`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...authHeaders() },
+    body: JSON.stringify({
+      module: 'CYCLONES_1',
+      report_date: '2026-11-27',
+      description: 'Hallazgo exclusivo de 1ra Estación'
+    })
+  });
+  assert.strictEqual(c1Res.status, 201);
+  const c2List = await fetch(`${baseUrl}/findings?module=CYCLONES_2&date=2026-11-27`, {
+    headers: authHeaders()
+  });
+  const c2Json = await c2List.json() as any;
+  assert.strictEqual(c2Json.data.some((f: any) => f.description.includes('1ra Estación')), false);
+});
+
 test.after(async () => {
   // Purge any test users or links created during testing and restore clean slate
   try {

@@ -7,12 +7,14 @@ import { PlantParametersService } from '../../core/services/plant-parameters.ser
 import { copyToClipboard } from '../../core/utils/clipboard.util';
 import { getCurrentActiveShift } from '../../shared/utils/roster.util';
 import { getRealtimeData } from '../../core/storage/local-store.util';
+import { OperationalFinding } from '../../core/services/findings.service';
+import { PdfFindingsSectionComponent } from './pdf-findings-section.component';
 
 @Component({
   selector: 'app-tailings-report-pdf',
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, PdfFindingsSectionComponent],
   template: `
     <div class="report-backdrop" *ngIf="isOpen" (click)="onBackdropClick($event)">
       <div class="report-modal-wrapper animate-scale-in" (click)="$event.stopPropagation()">
@@ -21,7 +23,7 @@ import { getRealtimeData } from '../../core/storage/local-store.util';
         <div class="report-modal-header no-print">
           <div class="header-info">
             <div class="tag-badge">FORMATO OFICIAL A4 (1 HOJA)</div>
-            <h3>Reporte Oficial de Presa de Relaves, Descarga & Espesamiento</h3>
+            <h3>Reporte Oficial de Descarga</h3>
           </div>
           <div class="header-actions">
             <button type="button" class="btn btn-download-pdf" (click)="downloadDirectPdf()" [disabled]="isDownloading" title="Descargar archivo PDF directamente">
@@ -178,6 +180,9 @@ import { getRealtimeData } from '../../core/storage/local-store.util';
             </div>
           </div>
 
+          <!-- HALLAZGOS OPERACIONALES -->
+          <app-pdf-findings-section [findings]="findings"></app-pdf-findings-section>
+
           <!-- 4. FIRMAS OFICIALES -->
           <div class="signatures-grid">
             <div class="signature-box">
@@ -202,7 +207,7 @@ import { getRealtimeData } from '../../core/storage/local-store.util';
 
           <!-- Pie institucional -->
           <div class="doc-footer">
-            <span>BASETRACK APP — Módulo de Presa de Relaves & Descarga</span>
+            <span>BASETRACK APP — Módulo de Reporte de Descarga</span>
             <span>Generado: {{ todayDate }} | Página 1 de 1 (Documento Oficial A4)</span>
             <span>Estándar GISTM / Marco Ambiental OEFA</span>
           </div>
@@ -707,6 +712,7 @@ export class TailingsReportPdfComponent implements OnInit {
   private decimal = new DecimalPipe('en-US');
 
   @Input() items: TailingsReport[] = [];
+  @Input() findings: OperationalFinding[] = [];
   
   private _isOpen = false;
   @Input() set isOpen(val: boolean) {

@@ -136,7 +136,7 @@ import { ThemeService } from '../../core/theme/theme.service';
                   <path d="m5 20 5-13 4 8 5-11 3 16"></path>
                 </svg>
               </span>
-              <span class="nav-label">Presa de Relaves & Descarga</span>
+              <span class="nav-label">Reporte de Descarga</span>
             </a>
           </li>
 

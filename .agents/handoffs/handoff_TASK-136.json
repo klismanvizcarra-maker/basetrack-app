@@ -1,0 +1,22 @@
+{
+  "task_id": "TASK-136",
+  "summary": "Backend: tabla operational_findings, API /api/findings, WS, contratos y tests",
+  "source_agent": "backend-agent",
+  "target_agent": "orchestrator-agent",
+  "timestamp": "2026-11-27T14:38:58Z",
+  "iteration": 1,
+  "deliverables": [
+    { "type": "file", "path": ".agents/.task_lock/pid" },
+    { "type": "file", "path": ".agents/reviews/qa_TASK-136.md" },
+    { "type": "file", "path": "GLOBAL_STATE.md" },
+    { "type": "file", "path": "contracts.json" },
+    { "type": "file", "path": "server/src/controllers/findings.controller.ts" },
+    { "type": "file", "path": "server/src/database/db.ts" },
+    { "type": "file", "path": "server/src/database/purge.ts" },
+    { "type": "file", "path": "server/src/routes/index.ts" },
+    { "type": "file", "path": "server/tests/api.test.ts" }
+  ],
+  "verification_commands": [
+    "./.agents/scripts/validate-state.sh"
+  ]
+}
