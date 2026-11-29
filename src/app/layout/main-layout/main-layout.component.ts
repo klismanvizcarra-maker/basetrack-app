@@ -4,6 +4,7 @@ import { RouterModule, Router } from '@angular/router';
 import { SidebarComponent } from '../sidebar/sidebar.component';
 import { HeaderComponent } from '../header/header.component';
 import { ModalComponent } from '../../shared/ui/modal.component';
+import { ToastContainerComponent } from '../../shared/ui/toast-container.component';
 import { PwaService } from '../../core/pwa/pwa.service';
 import { LayoutService } from '../../core/layout/layout.service';
 import { AuthService } from '../../core/auth/auth.service';
@@ -14,7 +15,7 @@ import { getEffectiveAvatar } from '../../shared/utils/avatar.util';
   selector: 'app-main-layout',
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,
-  imports: [CommonModule, RouterModule, SidebarComponent, HeaderComponent, ModalComponent],
+  imports: [CommonModule, RouterModule, SidebarComponent, HeaderComponent, ModalComponent, ToastContainerComponent],
   template: `
     <div class="layout-container">
       <app-sidebar></app-sidebar>
@@ -24,6 +25,7 @@ import { getEffectiveAvatar } from '../../shared/utils/avatar.util';
           <router-outlet></router-outlet>
         </main>
       </div>
+      <app-toast-container></app-toast-container>
 
       <!-- Mobile Bottom Navigation Bar (Linear / iOS & Android Native App Experience) -->
       <nav class="mobile-bottom-bar" aria-label="Navegación Móvil Rápida">
@@ -388,7 +390,7 @@ import { getEffectiveAvatar } from '../../shared/utils/avatar.util';
         <div class="app-icon-hero">
           <img src="/images/basetrack-icon-transparent.png" alt="BASETRACK App" class="hero-icon-img" />
           <div class="hero-text-block">
-            <h4>BASETRACK Planta Concentradora</h4>
+            <h4>BASETRACK Presa de Relaves</h4>
             <p class="hero-desc">Monitoreo de planta sin barras de navegador, pantalla completa e inicio instantáneo sin conexión.</p>
           </div>
         </div>

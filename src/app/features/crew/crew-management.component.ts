@@ -2562,7 +2562,7 @@ export class CrewManagementComponent implements OnInit, OnDestroy {
 
     this.crewService.createPosition({
       title: this.newPositionData.title.trim(),
-      defaultLocation: this.newPositionData.defaultLocation.trim() || 'Planta Concentradora',
+      defaultLocation: this.newPositionData.defaultLocation.trim() || 'Presa de Relaves',
       defaultRadio: this.newPositionData.defaultRadio,
       iconSvg: this.newPositionData.iconSvg,
       description: this.newPositionData.description.trim() || 'Consignas y responsabilidades de puesto'

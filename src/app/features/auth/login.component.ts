@@ -104,7 +104,7 @@ import { AuthService } from '../../core/auth/auth.service';
 
         <div class="login-footer">
           <p class="plant-notice">
-            Planta Concentradora • Basetrack 2026<br/>
+            Presa de Relaves • Basetrack 2026<br/>
             Las actividades quedan registradas en la bitácora de auditoría.
           </p>
         </div>

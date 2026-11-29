@@ -105,7 +105,7 @@ export const ALL_PERMISSIONS: PermissionDefinition[] = [
   },
   {
     key: 'VIEW_TAILINGS',
-    label: 'Ventana: Presa de Relaves & Descarga',
+    label: 'Ventana: Reporte de Descarga',
     category: 'VENTANAS',
     description: 'Acceso a niveles de espejo de agua, borde libre y piezómetros (/tailings).',
     route: '/tailings',

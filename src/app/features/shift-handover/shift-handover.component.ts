@@ -3996,7 +3996,7 @@ export class ShiftHandoverComponent implements OnInit, OnDestroy {
           ? (activeSupervisor?.document_id || 'En Cabina') 
           : (member?.document_id || '---'),
         radioChannel: member?.radio_channel || p.defaultRadio || 'Canal 1 Operaciones',
-        location: p.defaultLocation || 'Planta Concentradora'
+        location: p.defaultLocation || 'Presa de Relaves'
       };
     });
   }
