@@ -38,7 +38,7 @@ export interface PlantParameters {
 }
 
 export const DEFAULT_PLANT_PARAMETERS: PlantParameters = {
-  plant_name: 'Planta Concentradora San Rafael',
+  plant_name: 'Presa de Relaves',
   tonnage_target_shift: 24500,
   nominal_feed_rate_tph: 2040,
   shift_day_hours: '07:00 - 19:00',

@@ -1248,7 +1248,7 @@ export class ShiftReportPdfComponent implements OnInit, OnChanges {
         operatorName: isReal ? op.name : '--- Sin Asignar ---',
         documentId: isReal && op.document_id && op.document_id !== '---' ? op.document_id : '---',
         radioChannel: isReal && op.radio_channel ? op.radio_channel : '---',
-        location: p.defaultLocation || 'Planta Concentradora'
+        location: p.defaultLocation || 'Presa de Relaves'
       };
     });
   }

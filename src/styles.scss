@@ -81,17 +81,17 @@
 .dark-theme {
   color-scheme: dark;
 
-  /* Surface Elevation Scale (Obsidian & Deep Navy) */
-  --bg-canvas: #090e1a;
+  /* Surface Elevation Scale (Obsidian & Deep Navy — Night-Shift Comfort) */
+  --bg-canvas: #0b1120;
   --bg-sidebar: #0e1628;
-  --bg-card: #131d35;
-  --bg-card-hover: #192644;
+  --bg-card: #121c33;
+  --bg-card-hover: #182542;
   --bg-card-subtle: #0d1527;
   --bg-input: #0a1122;
-  --bg-glass: rgba(14, 22, 40, 0.90);
-  --bg-surface: #131d35;
-  --border-color: #1e293b;
-  --text-main: #f8fafc;
+  --bg-glass: rgba(14, 22, 40, 0.92);
+  --bg-surface: #121c33;
+  --border-color: #1f2b44;
+  --text-main: #f1f5f9;
 
   /* Gauge & Progress Track */
   --gauge-track: #1e293b;
@@ -1249,4 +1249,58 @@ input::placeholder, textarea::placeholder {
     page-break-inside: avoid !important;
     break-inside: avoid !important;
   }
+}
+
+/* ==========================================================================
+   BASETRACK VISUAL POLISH (Tabular SCADA Numbers, Sticky Headers, Skeletons)
+   ========================================================================== */
+
+table,
+.kpi-value,
+.kpi-val,
+.metric-value {
+  font-variant-numeric: tabular-nums;
+}
+
+.page-top-bar {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+  padding: 1rem 1.25rem;
+  box-shadow: var(--shadow-card);
+}
+
+.table-wrapper table thead th,
+.pozas-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+
+.table-wrapper tbody tr,
+.pozas-table tbody tr {
+  transition: background-color 0.14s ease;
+}
+
+.table-wrapper tbody tr:hover,
+.pozas-table tbody tr:hover {
+  background-color: var(--bg-card-hover);
+}
+
+.skeleton-line,
+.skeleton-card {
+  background: linear-gradient(
+    90deg,
+    var(--bg-card-subtle) 25%,
+    var(--bg-card-hover) 50%,
+    var(--bg-card-subtle) 75%
+  );
+  background-size: 200% 100%;
+  animation: basetrackShimmer 1.4s infinite ease-in-out;
+  border-radius: 8px;
+}
+
+@keyframes basetrackShimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
 }

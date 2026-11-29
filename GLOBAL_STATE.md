@@ -10,7 +10,7 @@
 - **Descripción**: Plataforma industrial web/PWA para control, bitácora y monitoreo operacional en tiempo real de planta minera (bombas slurry, ciclones, presa de relaves, cambio de guardia 8x8, cuadrilla, mantenimiento CMMS, camionetas 4x4, flowsheet P&ID y administración).
 - **Estado Actual**: `IN_PROGRESS` <!-- INITIALIZATION | IN_PROGRESS | IN_REVIEW | PRODUCTION_READY -->
 - **Fase Actual**: `FASE 2: Estabilización, Gobierno SKILL MAESTRO y Evolución Operativa`
-- **Última Actualización**: `2026-11-27`
+- **Última Actualización**: `2026-11-28`
 - **Iteraciones Críticas Acumuladas**: `0 / 3`
 
 ---
@@ -104,6 +104,11 @@
 | `TASK-141` | Mejorar Reporte de Incidentes con foto de cierre, filtros de fecha/guardia/SLA y alertas en Dashboard y Relevo | frontend-agent | `DONE` | `0/3` | 1. Backend soporta resolution_photo_url en PATCH /api/findings/:id/status. 2. Incidentes muestra foto Antes/Después, filtros fecha/guardia y tiempo transcurrido. 3. Dashboard y ShiftHandover muestran incidentes críticos/altos pendientes. 4. npm run verify en verde. |
 | `TASK-142` | Agregar doble firma automática (quien reporta y quien resuelve) en Incidentes | frontend-agent | `DONE` | `0/3` | 1. Backend guarda created_by_dni/role y resolved_by_dni/role desde la sesión autenticada. 2. Incidentes y PDF muestran bloque de doble firma. 3. npm run verify en verde. |
 | `TASK-143` | Exportar PDF/CSV de Incidentes y alerta instantánea para incidentes CRÍTICA | frontend-agent | `DONE` | `0/3` | 1. Incidentes CRÍTICA emiten push y notificación en tiempo real en la campana del Header. 2. Reporte de Incidentes exporta CSV (Excel) y PDF oficial respetando filtros activos con doble firma y fotos Antes/Después. 3. npm run verify en verde. |
+| `TASK-144` | Pulido visual integral: cabeceras unificadas, tablas tabular-nums, sidebar agrupado con badge, dark mode y toast global | frontend-agent | `DONE` | `0/3` | 1. styles.scss unifica tabular-nums, sticky headers, dark mode refinado y skeletons. 2. Sidebar agrupado por secciones con badge en vivo de Incidentes pendientes. 3. ToastService y ToastContainerComponent globales integrados en MainLayout. 4. npm run verify en verde. |
+| `TASK-145` | Mostrar todos los promedios de Malla -200 (Feed, OF, UF) en el reporte PDF de Ciclones | frontend-agent | `DONE` | `0/3` | 1. Tarjetas KPI de cyclone-report-pdf muestran promedios de Malla -200 (Feed, OF, UF) y resumen de Sólidos. 2. npm run lint y npm run build en verde. |
+| `TASK-146` | Actualizar identidad de Planta Concentradora a Presa de Relaves en PDFs y UI | frontend-agent | `DONE` | `0/3` | 1. Cabeceras PDF (Bombas, Ciclones, Descarga), Login, Roster, MainLayout y ubicación por defecto muestran Presa de Relaves. 2. npm run lint y npm run build en verde. |
+| `TASK-147` | Actualizar cabecera PDF Ciclones a Estación de Ciclones y sincronizar guardia con usuario activo | frontend-agent | `DONE` | `0/3` | 1. Subtítulo PDF Ciclones dice ESTACIÓN DE CICLONES & CLASIFICACIÓN HIDROCICLÓNICA. 2. CÓDIGO y GUARDIA usan guardia del usuario activo (o turno activo) en lugar de ALL. 3. npm run lint y npm run build en verde. |
+| `TASK-148` | Corregir contraste Dark Mode en Incidentes/Hallazgos y etiqueta en PermissionsService | frontend-agent | `DONE` | `0/3` | 1. Reemplazar colores fijos #0f172a/#f8fafc por variables CSS en incidents.component.ts y operational-findings.component.ts. 2. Actualizar etiqueta VIEW_TAILINGS a Reporte de Descarga. 3. npm run verify en verde. |
 
 > **Estados Válidos**: `BACKLOG` | `TODO` | `IN_PROGRESS` | `IN_REVIEW_QA` | `AWAITING_HUMAN_APPROVAL` | `BLOCKED` | `DONE`
 
@@ -187,3 +192,13 @@
 | `2026-11-27` | orchestrator-agent | orchestrator-agent | `TASK-142` | Aprobada por QA -> DONE. Sin lección: Doble firma automática (quien reporta y quien resuelve) verificada en Incidentes, PDF y tests. |
 | `2026-11-27` | frontend-agent | orchestrator-agent | `TASK-143` | Exportar PDF/CSV de Incidentes y alerta instantánea para incidentes CRÍTICA. Comandos: `./.agents/scripts/validate-state.sh` |
 | `2026-11-27` | orchestrator-agent | orchestrator-agent | `TASK-143` | Aprobada por QA -> DONE. Sin lección: Exportación PDF/CSV de Incidentes y alerta instantánea (push + campana) para incidentes CRÍTICA verificados. |
+| `2026-11-28` | frontend-agent | orchestrator-agent | `TASK-144` | Pulido visual integral: cabeceras unificadas, tablas tabular-nums, sidebar agrupado con badge, dark mode y toast global. Comandos: `./.agents/scripts/validate-state.sh` |
+| `2026-11-28` | orchestrator-agent | orchestrator-agent | `TASK-144` | Aprobada por QA -> DONE. Sin lección: Pulido visual integral (styles.scss, Sidebar agrupado con badge, Dark Mode, Toast global) verificado. |
+| `2026-11-28` | frontend-agent | orchestrator-agent | `TASK-145` | Mostrar todos los promedios de Malla -200 (Feed, OF, UF) en el reporte PDF de Ciclones. Comandos: `./.agents/scripts/validate-state.sh` |
+| `2026-11-28` | orchestrator-agent | orchestrator-agent | `TASK-145` | Aprobada por QA -> DONE. Sin lección: Tarjetas KPI del PDF de Ciclones actualizadas con todos los promedios de Malla -200. |
+| `2026-11-28` | frontend-agent | orchestrator-agent | `TASK-146` | Actualizar identidad de Planta Concentradora a Presa de Relaves en PDFs y UI. Comandos: `./.agents/scripts/validate-state.sh` |
+| `2026-11-28` | orchestrator-agent | orchestrator-agent | `TASK-146` | Aprobada por QA -> DONE. Sin lección: Identidad actualizada de Planta Concentradora a Presa de Relaves en PDFs y UI. |
+| `2026-11-28` | frontend-agent | orchestrator-agent | `TASK-147` | Actualizar cabecera PDF Ciclones a Estación de Ciclones y sincronizar guardia con usuario activo. Comandos: `./.agents/scripts/validate-state.sh` |
+| `2026-11-28` | orchestrator-agent | orchestrator-agent | `TASK-147` | Aprobada por QA -> DONE. Sin lección: Cabecera PDF Ciclones actualizada a ESTACIÓN DE CICLONES y guardia sincronizada con usuario activo. |
+| `2026-11-28` | frontend-agent | orchestrator-agent | `TASK-148` | Corregir contraste Dark Mode en Incidentes/Hallazgos y etiqueta en PermissionsService. Comandos: `./.agents/scripts/validate-state.sh` |
+| `2026-11-28` | orchestrator-agent | orchestrator-agent | `TASK-148` | Aprobada por QA -> DONE. Sin lección: Contraste Dark Mode en Incidentes/Hallazgos y etiqueta VIEW_TAILINGS corregidos y verificados. |

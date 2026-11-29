@@ -68,7 +68,7 @@ import { PdfFindingsSectionComponent } from './pdf-findings-section.component';
               </div>
               <div class="brand-titles">
                 <h1>BASETRACK INDUSTRIAL</h1>
-                <p class="doc-sub">PLANTA CONCENTRADORA — SISTEMA INTEGRAL DE BOMBEO & SENTINAS</p>
+                <p class="doc-sub">PRESA DE RELAVES — SISTEMA INTEGRAL DE BOMBEO & SENTINAS</p>
               </div>
             </div>
 

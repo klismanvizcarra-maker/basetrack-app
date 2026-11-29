@@ -584,7 +584,7 @@ import { generateAvatarSvg, getEffectiveAvatar } from '../../shared/utils/avatar
           <div class="sig-block">
             <div class="sig-line"></div>
             <strong>JEFE DE GUARDIA / TURNO</strong>
-            <span>Operaciones Planta Concentradora</span>
+            <span>Operaciones Presa de Relaves</span>
           </div>
           <div class="sig-block">
             <div class="sig-line"></div>

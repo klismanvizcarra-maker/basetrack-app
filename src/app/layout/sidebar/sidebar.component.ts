@@ -1,4 +1,4 @@
-import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy, OnInit, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
@@ -7,6 +7,7 @@ import { OfflineSyncService } from '../../core/offline/offline-sync.service';
 import { LayoutService } from '../../core/layout/layout.service';
 import { PwaService } from '../../core/pwa/pwa.service';
 import { ThemeService } from '../../core/theme/theme.service';
+import { FindingsService } from '../../core/services/findings.service';
 
 @Component({
   selector: 'app-sidebar',
@@ -101,6 +102,8 @@ import { ThemeService } from '../../core/theme/theme.service';
             </a>
           </li>
 
+          <div class="nav-section-title">REPORTES &amp; CONTROL</div>
+
           <li class="nav-item" *ngIf="permissionsService.canViewPumps()">
             <a routerLink="/pumps" routerLinkActive="active" class="nav-link" (click)="onNavClick()">
               <span class="nav-icon">
@@ -150,6 +153,7 @@ import { ThemeService } from '../../core/theme/theme.service';
                 </svg>
               </span>
               <span class="nav-label">Reporte de Incidentes</span>
+              <span class="nav-badge-count" *ngIf="pendingIncidentsCount() > 0">{{ pendingIncidentsCount() }}</span>
             </a>
           </li>
 
@@ -795,15 +799,44 @@ import { ThemeService } from '../../core/theme/theme.service';
         border-color: rgba(16, 185, 129, 0.3);
       }
     }
+
+    .nav-badge-count {
+      margin-left: auto;
+      min-width: 20px;
+      height: 20px;
+      padding: 0 6px;
+      border-radius: 999px;
+      background: #dc2626;
+      color: #ffffff;
+      font-size: 0.68rem;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+    }
   `]
 })
-export class SidebarComponent {
+export class SidebarComponent implements OnInit {
   authService = inject(AuthService);
   permissionsService = inject(PermissionsService);
   offlineSync = inject(OfflineSyncService);
   layoutService = inject(LayoutService);
   pwa = inject(PwaService);
   themeService = inject(ThemeService);
+  private findingsService = inject(FindingsService);
+
+  pendingIncidentsCount = computed(() =>
+    this.findingsService
+      .allIncidents()
+      .filter((i) => (i.status || 'PENDIENTE') === 'PENDIENTE').length
+  );
+
+  ngOnInit(): void {
+    if (this.authService.isAuthenticated()) {
+      this.findingsService.loadAllIncidents();
+    }
+  }
 
   onNavClick(): void {
     if (window.innerWidth <= 900) {

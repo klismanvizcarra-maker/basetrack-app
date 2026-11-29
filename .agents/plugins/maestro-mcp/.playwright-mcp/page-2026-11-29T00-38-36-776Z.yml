@@ -1,0 +1,22 @@
+- generic [ref=e5]:
+  - generic [ref=e6]:
+    - img "BASETRACK Logo" [ref=e8]
+    - heading "BASETRACK APP" [level=2] [ref=e9]
+    - paragraph [ref=e10]: Monitoreo Operacional y Bitácora de Planta
+    - generic [ref=e11]: Acceso Seguro • Personal Autorizado
+  - generic [ref=e33]: Credenciales incorrectas
+  - generic [ref=e16]:
+    - generic [ref=e17]:
+      - generic [ref=e18]: Usuario o Correo Electrónico
+      - textbox "Usuario o Correo Electrónico" [ref=e20]:
+        - /placeholder: Usuario, correo o DNI
+        - text: Marckv
+    - generic [ref=e21]:
+      - generic [ref=e22]: Contraseña
+      - generic [ref=e23]:
+        - textbox "Contraseña" [ref=e24]:
+          - /placeholder: Contraseña asignada
+          - text: "91209966"
+        - button "Ver contraseña" [ref=e25] [cursor=pointer]
+    - button "Ingresar al Sistema" [ref=e29] [cursor=pointer]
+  - paragraph [ref=e32]: Presa de Relaves • Basetrack 2026 Las actividades quedan registradas en la bitácora de auditoría.

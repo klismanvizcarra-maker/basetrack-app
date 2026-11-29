@@ -1,0 +1,36 @@
+{
+  "task_id": "TASK-146",
+  "summary": "Actualizar identidad de Planta Concentradora a Presa de Relaves en PDFs y UI",
+  "source_agent": "frontend-agent",
+  "target_agent": "orchestrator-agent",
+  "timestamp": "2026-11-28T11:07:58Z",
+  "iteration": 1,
+  "deliverables": [
+    { "type": "file", "path": ".agents/.task_lock/pid" },
+    { "type": "file", "path": ".agents/reviews/qa_TASK-144.md" },
+    { "type": "file", "path": ".agents/reviews/qa_TASK-145.md" },
+    { "type": "file", "path": ".agents/reviews/qa_TASK-146.md" },
+    { "type": "file", "path": "GLOBAL_STATE.md" },
+    { "type": "file", "path": "public/version.json" },
+    { "type": "file", "path": "src/app/core/constants/build-info.ts" },
+    { "type": "file", "path": "src/app/core/services/crew.service.ts" },
+    { "type": "file", "path": "src/app/core/services/plant-parameters.service.ts" },
+    { "type": "file", "path": "src/app/core/services/toast.service.ts" },
+    { "type": "file", "path": "src/app/features/auth/login.component.ts" },
+    { "type": "file", "path": "src/app/features/crew/crew-management.component.ts" },
+    { "type": "file", "path": "src/app/features/incidents/incidents.component.ts" },
+    { "type": "file", "path": "src/app/features/reports/cyclone-report-pdf.component.ts" },
+    { "type": "file", "path": "src/app/features/reports/pump-report-pdf.component.ts" },
+    { "type": "file", "path": "src/app/features/reports/shift-report-pdf.component.ts" },
+    { "type": "file", "path": "src/app/features/reports/tailings-report-pdf.component.ts" },
+    { "type": "file", "path": "src/app/features/roster/guard-roster.component.ts" },
+    { "type": "file", "path": "src/app/features/shift-handover/shift-handover.component.ts" },
+    { "type": "file", "path": "src/app/layout/main-layout/main-layout.component.ts" },
+    { "type": "file", "path": "src/app/layout/sidebar/sidebar.component.ts" },
+    { "type": "file", "path": "src/app/shared/ui/toast-container.component.ts" },
+    { "type": "file", "path": "src/styles.scss" }
+  ],
+  "verification_commands": [
+    "./.agents/scripts/validate-state.sh"
+  ]
+}

@@ -13,6 +13,7 @@ import { compressImageToJpeg } from '../../shared/utils/image-compress.util';
 import { siteToday } from '../../shared/utils/site-date.util';
 import { serverErrorMessage } from '../../shared/utils/http-error.util';
 import { IncidentsReportPdfComponent } from '../reports/incidents-report-pdf.component';
+import { ToastService } from '../../core/services/toast.service';
 
 @Component({
   selector: 'app-incidents',
@@ -489,7 +490,7 @@ import { IncidentsReportPdfComponent } from '../reports/incidents-report-pdf.com
     .kpi-value {
       font-size: 1.55rem;
       font-weight: 800;
-      color: #0f172a;
+      color: var(--text-primary, #0f172a);
     }
 
     .kpi-pending .kpi-value { color: #d97706; }
@@ -509,7 +510,7 @@ import { IncidentsReportPdfComponent } from '../reports/incidents-report-pdf.com
     .composer-panel h3 {
       margin: 0;
       font-size: 1rem;
-      color: #0f172a;
+      color: var(--text-primary, #0f172a);
     }
 
     .composer-grid {
@@ -628,7 +629,7 @@ import { IncidentsReportPdfComponent } from '../reports/incidents-report-pdf.com
 
     .filter-tabs {
       display: inline-flex;
-      background: #f1f5f9;
+      background: var(--bg-card-subtle, #f1f5f9);
       padding: 3px;
       border-radius: 8px;
       gap: 4px;
@@ -641,7 +642,7 @@ import { IncidentsReportPdfComponent } from '../reports/incidents-report-pdf.com
       border-radius: 6px;
       font-size: 0.78rem;
       font-weight: 700;
-      color: #475569;
+      color: var(--text-secondary, #475569);
       cursor: pointer;
     }
 
@@ -780,7 +781,7 @@ import { IncidentsReportPdfComponent } from '../reports/incidents-report-pdf.com
     .incident-card[data-sev="MEDIA"] { border-left-color: #2563eb; }
     .incident-card[data-sev="ALTA"] { border-left-color: #ea580c; }
     .incident-card[data-sev="CRITICA"] { border-left-color: #dc2626; }
-    .incident-card.is-resolved { opacity: 0.92; background: #fafcff; }
+    .incident-card.is-resolved { opacity: 0.92; background: var(--bg-card-subtle, #fafcff); }
 
     .incident-main {
       flex: 1;
@@ -869,7 +870,7 @@ import { IncidentsReportPdfComponent } from '../reports/incidents-report-pdf.com
       margin: 0;
       font-size: 0.9rem;
       line-height: 1.48;
-      color: #0f172a;
+      color: var(--text-primary, #0f172a);
       white-space: pre-wrap;
     }
 
@@ -877,10 +878,10 @@ import { IncidentsReportPdfComponent } from '../reports/incidents-report-pdf.com
       margin-top: 0.45rem;
       padding: 0.42rem 0.65rem;
       border-radius: 6px;
-      background: #f8fafc;
-      border: 1px solid #e2e8f0;
+      background: var(--bg-card-subtle, #f8fafc);
+      border: 1px solid var(--border-color, #e2e8f0);
       font-size: 0.8rem;
-      color: #334155;
+      color: var(--text-secondary, #334155);
     }
 
     .signatures-strip {
@@ -893,8 +894,8 @@ import { IncidentsReportPdfComponent } from '../reports/incidents-report-pdf.com
     .sig-box {
       padding: 0.5rem 0.7rem;
       border-radius: 8px;
-      border: 1px solid #cbd5e1;
-      background: #f8fafc;
+      border: 1px solid var(--border-color, #cbd5e1);
+      background: var(--bg-card-subtle, #f8fafc);
       display: flex;
       flex-direction: column;
       gap: 0.15rem;
@@ -923,12 +924,12 @@ import { IncidentsReportPdfComponent } from '../reports/incidents-report-pdf.com
 
     .sig-name {
       font-size: 0.82rem;
-      color: #0f172a;
+      color: var(--text-primary, #0f172a);
     }
 
     .sig-meta {
       font-size: 0.72rem;
-      color: #475569;
+      color: var(--text-secondary, #475569);
     }
 
     .sig-note {
@@ -1047,15 +1048,15 @@ import { IncidentsReportPdfComponent } from '../reports/incidents-report-pdf.com
     .empty-state {
       text-align: center;
       padding: 2rem 1rem;
-      border: 1px dashed #cbd5e1;
+      border: 1px dashed var(--border-color, #cbd5e1);
       border-radius: 12px;
-      background: #f8fafc;
-      color: #64748b;
+      background: var(--bg-card-subtle, #f8fafc);
+      color: var(--text-muted, #64748b);
     }
 
     .empty-state strong {
       display: block;
-      color: #334155;
+      color: var(--text-primary, #334155);
       margin-bottom: 0.25rem;
     }
 
@@ -1106,6 +1107,7 @@ import { IncidentsReportPdfComponent } from '../reports/incidents-report-pdf.com
 export class IncidentsComponent implements OnInit {
   private findingsService = inject(FindingsService);
   public permissions = inject(PermissionsService);
+  private toast = inject(ToastService);
 
   showComposer = signal(false);
   isPdfModalOpen = signal(false);
@@ -1239,6 +1241,7 @@ export class IncidentsComponent implements OnInit {
     a.download = `Reporte_Incidentes_${siteToday()}.csv`;
     a.click();
     URL.revokeObjectURL(url);
+    this.toast.show('Archivo CSV exportado correctamente.', 'info');
   }
 
   ngOnInit(): void {
@@ -1287,6 +1290,7 @@ export class IncidentsComponent implements OnInit {
       this.newEquipmentTag = '';
       this.photoPreview.set(null);
       this.showComposer.set(false);
+      this.toast.show('Incidente registrado correctamente.');
     } catch (err) {
       this.errorMessage.set(serverErrorMessage(err, 'No se pudo registrar el incidente.'));
     } finally {
@@ -1332,6 +1336,7 @@ export class IncidentsComponent implements OnInit {
         this.resolutionPhotoPreview()
       );
       this.cancelResolve();
+      this.toast.show('Incidente marcado como RESUELTO con tu firma.');
     } catch (err) {
       this.errorMessage.set(serverErrorMessage(err, 'No se pudo marcar como resuelto.'));
     }

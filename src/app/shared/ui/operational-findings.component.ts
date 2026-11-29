@@ -740,16 +740,16 @@ import { serverErrorMessage } from '../utils/http-error.util';
       align-items: center;
       gap: 0.85rem;
       padding: 1rem 1.1rem;
-      border: 1px dashed #cbd5e1;
+      border: 1px dashed var(--border-color, #cbd5e1);
       border-radius: 10px;
-      color: #64748b;
-      background: #f8fafc;
+      color: var(--text-muted, #64748b);
+      background: var(--bg-card-subtle, #f8fafc);
     }
 
     .findings-empty strong {
       display: block;
       font-size: 0.86rem;
-      color: #334155;
+      color: var(--text-primary, #334155);
     }
 
     .findings-empty p {

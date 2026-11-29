@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { StationSample, GeneralAverages } from '../cyclones/cyclones.component';
 import { PdfExportService } from '../../core/services/pdf-export.service';
 import { CrewService } from '../../core/services/crew.service';
+import { AuthService } from '../../core/auth/auth.service';
 import { PlantParametersService } from '../../core/services/plant-parameters.service';
 import { copyToClipboard } from '../../core/utils/clipboard.util';
 import { getCurrentActiveShift } from '../../shared/utils/roster.util';
@@ -69,15 +70,15 @@ import { PdfFindingsSectionComponent } from './pdf-findings-section.component';
               </div>
               <div class="brand-titles">
                 <h1>BASETRACK INDUSTRIAL</h1>
-                <p class="doc-sub">PLANTA CONCENTRADORA — ÁREA DE MOLIENDA & CLASIFICACIÓN HIDROCICLÓNICA</p>
+                <p class="doc-sub">PRESA DE RELAVES — ESTACIÓN DE CICLONES & CLASIFICACIÓN HIDROCICLÓNICA</p>
               </div>
             </div>
 
             <div class="doc-meta-box">
-              <div class="meta-row"><strong>CÓDIGO:</strong> <span>REP-CYC-{{ shiftCode || 'G1' }}</span></div>
+              <div class="meta-row"><strong>CÓDIGO:</strong> <span>REP-CYC-{{ effectiveShiftCode }}</span></div>
               <div class="meta-row"><strong>FECHA:</strong> <span>{{ reportDate }}</span></div>
               <div class="meta-row"><strong>ESTACIÓN:</strong> <span>{{ station || '2DA ESTACIÓN CICLONES' }}</span></div>
-              <div class="meta-row"><strong>GUARDIA:</strong> <span>{{ shiftCode || 'G1' }}</span></div>
+              <div class="meta-row"><strong>GUARDIA:</strong> <span>{{ effectiveShiftCode }}</span></div>
             </div>
           </div>
 
@@ -85,27 +86,29 @@ import { PdfFindingsSectionComponent } from './pdf-findings-section.component';
             <h2>PLANILLA DE CONTROL METALÚRGICO, PORCENTAJE DE SÓLIDOS Y GRANULOMETRÍA MALLA -200</h2>
           </div>
 
-          <!-- Resumen de Indicadores Clave (KPIs) -->
+          <!-- Resumen de Indicadores Clave (Promedios de Malla -200) -->
           <div class="kpi-banner-grid">
             <div class="kpi-cell">
-              <span class="kpi-title">Malla -200 Overflow (OF)</span>
-              <span class="kpi-val" [class.highlight-emerald]="meshOk" [class.highlight-red]="!meshOk && calcAvg.mesh200_of > 0">{{ totalSamples ? (calcAvg.mesh200_of | number:'1.1-1') : '—' }} <small *ngIf="totalSamples">%</small></span>
-              <span class="kpi-sub">Meta: {{ targetMesh }}% · mínimo {{ minMesh }}%</span>
+              <span class="kpi-title">Prom. Malla -200 Feed</span>
+              <span class="kpi-val">{{ totalSamples ? (calcAvg.mesh200_feed | number:'1.2-2') : '—' }} <small *ngIf="totalSamples">%</small></span>
+              <span class="kpi-sub">Alimentación a Ciclones</span>
             </div>
             <div class="kpi-cell">
-              <span class="kpi-title">% Sólidos Alimentación</span>
-              <span class="kpi-val">{{ totalSamples ? (calcAvg.solids_feed | number:'1.1-1') : '—' }} <small *ngIf="totalSamples">%</small></span>
-              <span class="kpi-sub">Densidad de Pulpa</span>
-            </div>
-            <div class="kpi-cell">
-              <span class="kpi-title">% Sólidos Overflow</span>
-              <span class="kpi-val highlight-blue">{{ totalSamples ? (calcAvg.solids_of | number:'1.1-1') : '—' }} <small *ngIf="totalSamples">%</small></span>
+              <span class="kpi-title">Prom. Malla -200 Overflow (OF)</span>
+              <span class="kpi-val highlight-blue">{{ totalSamples ? (calcAvg.mesh200_of | number:'1.2-2') : '—' }} <small *ngIf="totalSamples">%</small></span>
               <span class="kpi-sub">Clasificación a Flotación</span>
             </div>
             <div class="kpi-cell">
-              <span class="kpi-title">% Sólidos Underflow</span>
-              <span class="kpi-val">{{ totalSamples ? (calcAvg.solids_uf | number:'1.1-1') : '—' }} <small *ngIf="totalSamples">%</small></span>
-              <span class="kpi-sub">Carga Circulante Gruesa</span>
+              <span class="kpi-title">Prom. Malla -200 Underflow (UF)</span>
+              <span class="kpi-val" [class.highlight-emerald]="calcAvg.mesh200_uf > 0 && calcAvg.mesh200_uf <= 18" [class.highlight-red]="calcAvg.mesh200_uf > 18">{{ totalSamples ? (calcAvg.mesh200_uf | number:'1.2-2') : '—' }} <small *ngIf="totalSamples">%</small></span>
+              <span class="kpi-sub">Objetivo GISTM: &le; 18%</span>
+            </div>
+            <div class="kpi-cell">
+              <span class="kpi-title">Prom. % Sólidos (F / OF / UF)</span>
+              <span class="kpi-val" style="font-size: 13px;">
+                {{ totalSamples ? ((calcAvg.solids_feed | number:'1.1-1') + ' / ' + (calcAvg.solids_of | number:'1.1-1') + ' / ' + (calcAvg.solids_uf | number:'1.1-1')) : '—' }} <small *ngIf="totalSamples">%</small>
+              </span>
+              <span class="kpi-sub">Objetivo UF: 68 - 72%</span>
             </div>
           </div>
 
@@ -720,6 +723,14 @@ export class CycloneReportPdfComponent implements OnInit {
   private pdfService = inject(PdfExportService);
   private crewService = inject(CrewService);
   private plantParams = inject(PlantParametersService);
+  private authService = inject(AuthService);
+
+  get effectiveShiftCode(): string {
+    if (/^G[1-4]$/.test(this.shiftCode || '')) return this.shiftCode;
+    const userShift = String(this.authService.currentUser()?.shift || '').toUpperCase().trim();
+    if (/^G[1-4]$/.test(userShift)) return userShift;
+    return getCurrentActiveShift().activeGuard.code;
+  }
 
   @Input() samples: StationSample[] = [];
   @Input() station: string = '2DA ESTACIÓN CICLONES';
@@ -844,7 +855,7 @@ export class CycloneReportPdfComponent implements OnInit {
     }
     const currentActive = getCurrentActiveShift();
     const posKey = this.station.includes('2DA') ? 'CICLONES_2' : 'CICLONES_1';
-    const shift = /^G[1-4]$/.test(this.shiftCode || '') ? this.shiftCode : currentActive.activeGuard.code;
+    const shift = this.effectiveShiftCode;
     const assignedOp = this.crewService.getAssignedOperatorForPosition(posKey, shift);
     if (assignedOp) {
       this.operatorName = assignedOp.name;
@@ -898,7 +909,7 @@ export class CycloneReportPdfComponent implements OnInit {
 
   copyExecutiveSummary(): void {
     const summary = `*BASETRACK - PLANILLA METALÚRGICA DE CICLONES*
-Fecha: ${this.reportDate} | Guardia: ${this.shiftCode} | Estación: ${this.station}
+Fecha: ${this.reportDate} | Guardia: ${this.effectiveShiftCode} | Estación: ${this.station}
 Malla -200 OF: ${this.calcAvg.mesh200_of.toFixed(1)}% (${this.totalSamples === 0 ? 'sin muestras' : this.meshOk ? 'sobre el mínimo' : 'BAJO EL MÍNIMO'} de ${this.minMesh}%)
 % Sólidos: Alim ${this.calcAvg.solids_feed.toFixed(1)}% | OF ${this.calcAvg.solids_of.toFixed(1)}% | UF ${this.calcAvg.solids_uf.toFixed(1)}%
 Muestras: ${this.totalSamples} | Bajo mínimo -200M: ${this.samplesBelowMin}`;
