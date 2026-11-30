@@ -10,7 +10,7 @@
 - **Descripción**: Plataforma industrial web/PWA para control, bitácora y monitoreo operacional en tiempo real de planta minera (bombas slurry, ciclones, presa de relaves, cambio de guardia 8x8, cuadrilla, mantenimiento CMMS, camionetas 4x4, flowsheet P&ID y administración).
 - **Estado Actual**: `IN_PROGRESS` <!-- INITIALIZATION | IN_PROGRESS | IN_REVIEW | PRODUCTION_READY -->
 - **Fase Actual**: `FASE 2: Estabilización, Gobierno SKILL MAESTRO y Evolución Operativa`
-- **Última Actualización**: `2026-11-28`
+- **Última Actualización**: `2026-11-29`
 - **Iteraciones Críticas Acumuladas**: `0 / 3`
 
 ---
@@ -109,6 +109,16 @@
 | `TASK-146` | Actualizar identidad de Planta Concentradora a Presa de Relaves en PDFs y UI | frontend-agent | `DONE` | `0/3` | 1. Cabeceras PDF (Bombas, Ciclones, Descarga), Login, Roster, MainLayout y ubicación por defecto muestran Presa de Relaves. 2. npm run lint y npm run build en verde. |
 | `TASK-147` | Actualizar cabecera PDF Ciclones a Estación de Ciclones y sincronizar guardia con usuario activo | frontend-agent | `DONE` | `0/3` | 1. Subtítulo PDF Ciclones dice ESTACIÓN DE CICLONES & CLASIFICACIÓN HIDROCICLÓNICA. 2. CÓDIGO y GUARDIA usan guardia del usuario activo (o turno activo) en lugar de ALL. 3. npm run lint y npm run build en verde. |
 | `TASK-148` | Corregir contraste Dark Mode en Incidentes/Hallazgos y etiqueta en PermissionsService | frontend-agent | `DONE` | `0/3` | 1. Reemplazar colores fijos #0f172a/#f8fafc por variables CSS en incidents.component.ts y operational-findings.component.ts. 2. Actualizar etiqueta VIEW_TAILINGS a Reporte de Descarga. 3. npm run verify en verde. |
+| `TASK-149` | Quitar sección 2. RESUMEN DEL MUESTREO DEL TURNO en reporte PDF de Ciclones | frontend-agent | `DONE` | `0/3` | 1. Eliminar sección 2. RESUMEN DEL MUESTREO DEL TURNO de cyclone-report-pdf.component.ts y renumerar sección 3 a 2. 2. npm run lint y npm run build en verde. |
+| `TASK-150` | Corregir proporción visual y curva monotónica de Tromp en Ciclones | frontend-agent | `DONE` | `0/3` | 1. Eliminar pico anómalo en 200M (74µm) en computeTrompCurve para curva monotónica Plitt-Lynch. 2. Unificar viewBox 760x220 y limitar altura máxima del SVG en cyclones.component.ts. 3. npm run verify en verde. |
+| `TASK-151` | Eliminar botón Reabrir y bloquear modificación de incidentes resueltos | Equipo | `DONE` | `0/3` | 1. Quitar botón Reabrir, estilo y método en incidents.component.ts. 2. Bloquear en backend updateFindingStatus cualquier cambio sobre incidentes ya RESUELTO (HTTP 409). 3. Actualizar api.test.ts y pasar npm run verify en verde. |
+| `TASK-152` | Backend: Almacen EPP (tablas epp_items y epp_movements, API /api/epp, WS, contratos y tests) | backend-agent | `DONE` | `0/3` | 1. Tablas epp_items y epp_movements en SQLite con indices. 2. Endpoints GET/POST/PATCH /api/epp/items, by-barcode, withdraw atomico, restock, adjust y movements con RBAC y WS. 3. Contratos en contracts.json y tests en api.test.ts. |
+| `TASK-153` | Frontend: Almacen EPP con escaner de camara, retiro autoservicio, ingresos y kardex | frontend-agent | `DONE` | `0/3` | 1. BarcodeScannerComponent con camara y fallback manual. 2. EppWarehouseService y EppWarehouseComponent con retiro autoservicio, ingresos, etiquetas y kardex Excel/PDF. 3. Ruta /epp-warehouse y enlace en Sidebar. |
+| `TASK-154` | Frontend: Linterna (Torch), escaner en Ingresos EPP y Reporte PDF oficial DS 024-2016-EM | frontend-agent | `DONE` | `0/3` | 1. Boton Linterna (torch) en BarcodeScannerComponent. 2. Escaner con camara en Stock e Ingresos y Nuevo EPP. 3. Exportacion PDF oficial de Almacen EPP (Kardex y Stock Critico) bajo D.S. 024-2016-EM. 4. npm run verify en verde. |
+| `TASK-155` | Tailings: Calibrar umbrales de Finos UF -200M en 1ra Estacion Ciclones (23.5% optimo, 25.5% regular) | tailings-engineering-agent | `DONE` | `0/3` | 1. 1ra Estacion (CY1/2) evalua Finos UF <=23.5% optimo, <=25.5% regular/amarillo y >25.5% critico/rojo. 2. 2da Estacion (CY3/4) mantiene criterio final de construccion de muro. 3. Diagnósticos diferenciados por etapa y npm run verify en verde. |
+| `TASK-156` | Observabilidad de servidor: ampliar /api/health con metricas WS, SQLite WAL y backups + vista en Admin/Perfil | Equipo | `DONE` | `0/3` | 1. GET /api/health retorna uptimeSeconds, wsClients, sqliteSizeBytes, walSizeBytes y lastBackupAt. 2. Panel de salud visible en Admin/Perfil. 3. Tests y npm run verify en verde. |
+| `TASK-157` | Resiliencia offline: integrar OfflineSyncService en VehicleChecklistService y EppWarehouseService + visibilidad de items fallidos | frontend-agent | `DONE` | `0/3` | 1. VehicleChecklistService y EppWarehouseService encolan mutaciones offline en OfflineSyncService con cache local. 2. Cola offline registra items fallidos/expirados con opcion de reintentar o descartar. 3. Tests y npm run verify en verde. |
+| `TASK-158` | Alertas predictivas de deriva operativa (ciclones -200M, piezometros/borde libre y cobertura stock EPP) | tailings-engineering-agent | `DONE` | `0/3` | 1. Motor puro de deteccion de deriva (3+ muestras ascendentes -200M, deriva piezometrica/borde libre, dias cobertura EPP). 2. Alertas visibles en Dashboard y pruebas unitarias. 3. npm run verify en verde. |
 
 > **Estados Válidos**: `BACKLOG` | `TODO` | `IN_PROGRESS` | `IN_REVIEW_QA` | `AWAITING_HUMAN_APPROVAL` | `BLOCKED` | `DONE`
 
@@ -202,3 +212,23 @@
 | `2026-11-28` | orchestrator-agent | orchestrator-agent | `TASK-147` | Aprobada por QA -> DONE. Sin lección: Cabecera PDF Ciclones actualizada a ESTACIÓN DE CICLONES y guardia sincronizada con usuario activo. |
 | `2026-11-28` | frontend-agent | orchestrator-agent | `TASK-148` | Corregir contraste Dark Mode en Incidentes/Hallazgos y etiqueta en PermissionsService. Comandos: `./.agents/scripts/validate-state.sh` |
 | `2026-11-28` | orchestrator-agent | orchestrator-agent | `TASK-148` | Aprobada por QA -> DONE. Sin lección: Contraste Dark Mode en Incidentes/Hallazgos y etiqueta VIEW_TAILINGS corregidos y verificados. |
+| `2026-11-28` | frontend-agent | qa-security-agent | `TASK-149` | Quitar sección 2. RESUMEN DEL MUESTREO DEL TURNO en reporte PDF de Ciclones. Comandos: `npm run lint`, `npm run build` |
+| `2026-11-28` | qa-security-agent | orchestrator-agent | `TASK-149` | Aprobada por QA -> DONE. Sin lección: Eliminación de sección solicitada por usuario. |
+| `2026-11-29` | frontend-agent | qa-security-agent | `TASK-150` | Corregir proporción visual y curva monotónica de Tromp en Ciclones. Comandos: `npm run verify` |
+| `2026-11-29` | qa-security-agent | orchestrator-agent | `TASK-150` | Aprobada por QA -> DONE. Sin lección: Corrección de curva Tromp y proporción SVG. |
+| `2026-11-29` | Equipo | qa-security-agent | `TASK-151` | Eliminar botón Reabrir y bloquear modificación de incidentes resueltos. Comandos: `npm run verify` |
+| `2026-11-29` | qa-security-agent | orchestrator-agent | `TASK-151` | Aprobada por QA -> DONE. Sin lección: Cierre definitivo de incidentes RESUELTO sin reapertura. |
+| `2026-11-29` | backend-agent | qa-security-agent | `TASK-152` | Backend: Almacen EPP (tablas epp_items y epp_movements, API /api/epp, WS, contratos y tests). Comandos: `npm run verify` |
+| `2026-11-29` | qa-security-agent | orchestrator-agent | `TASK-152` | Aprobada por QA -> DONE. Sin lección: Implementación limpia de Almacén EPP sin incidencias. |
+| `2026-11-29` | frontend-agent | qa-security-agent | `TASK-153` | Frontend: Almacen EPP con escaner de camara, retiro autoservicio, ingresos y kardex. Comandos: `npm run verify` |
+| `2026-11-29` | qa-security-agent | orchestrator-agent | `TASK-153` | Aprobada por QA -> DONE. Sin lección: Frontend Almacén EPP con cámara y verificación completa en verde. |
+| `2026-11-29` | frontend-agent | qa-security-agent | `TASK-154` | Frontend: Linterna (Torch), escaner en Ingresos EPP y Reporte PDF oficial DS 024-2016-EM. Comandos: `npm run verify` |
+| `2026-11-29` | qa-security-agent | orchestrator-agent | `TASK-154` | Aprobada por QA -> DONE. Sin lección: Linterna, escáner en Ingresos y Reporte PDF D.S. 024-2016-EM verificados en verde. |
+| `2026-11-29` | tailings-engineering-agent | qa-security-agent | `TASK-155` | Tailings: Calibrar umbrales de Finos UF -200M en 1ra Estacion Ciclones (23.5% optimo, 25.5% regular). Comandos: `npm run verify` |
+| `2026-11-29` | qa-security-agent | orchestrator-agent | `TASK-155` | Aprobada por QA -> DONE. Sin lección: Umbrales 1ra vs 2da Estación Ciclones calibrados y verificados. |
+| `2026-11-29` | Equipo | qa-security-agent | `TASK-156` | Observabilidad de servidor: ampliar /api/health con metricas WS, SQLite WAL y backups + vista en Admin/Perfil. Comandos: `npm run verify` |
+| `2026-11-29` | frontend-agent | qa-security-agent | `TASK-157` | Resiliencia offline: integrar OfflineSyncService en VehicleChecklistService y EppWarehouseService + visibilidad de items fallidos. Comandos: `npm run verify` |
+| `2026-11-29` | tailings-engineering-agent | qa-security-agent | `TASK-158` | Alertas predictivas de deriva operativa (ciclones -200M, piezometros/borde libre y cobertura stock EPP). Comandos: `npm run verify` |
+| `2026-11-29` | qa-security-agent | orchestrator-agent | `TASK-156` | Aprobada por QA -> DONE. Sin lección: Observabilidad /api/health implementada sin incidentes. |
+| `2026-11-29` | qa-security-agent | orchestrator-agent | `TASK-157` | Aprobada por QA -> DONE. Sin lección: Resiliencia offline integrada en VehicleChecklist y EppWarehouse. |
+| `2026-11-29` | qa-security-agent | orchestrator-agent | `TASK-158` | Aprobada por QA -> DONE. Sin lección: Alertas predictivas de deriva operativa implementadas. |

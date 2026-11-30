@@ -1,8 +1,8 @@
 {
   "version": "1.0.0",
-  "build": "2026.11.29.btp8n71",
-  "buildTime": 1795912813646,
-  "releaseDate": "2026-11-29T00:40:13.646Z",
+  "build": "2026.11.30.btpbkk2",
+  "buildTime": 1796049362697,
+  "releaseDate": "2026-11-30T14:36:02.697Z",
   "title": "BASETRACK APP v1.1.0 - Auto-Actualización en Tiempo Real y Alta Concurrencia",
   "description": "Despliegue Vercel con auto-actualización remota instantánea, Service Worker v10 cache-busting, zero memory leak y mitigación cold start."
 }

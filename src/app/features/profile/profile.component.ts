@@ -1,6 +1,7 @@
 import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { HttpClient } from '@angular/common/http';
 import { AuthService } from '../../core/auth/auth.service';
 import { ShiftCode } from '../../core/auth/auth.models';
 import { ThemeService } from '../../core/theme/theme.service';
@@ -8,6 +9,7 @@ import { Router } from '@angular/router';
 import { generateAvatarSvg, getEffectiveAvatar, getUserInitials } from '../../shared/utils/avatar.util';
 import { CloudSyncService } from '../../core/services/cloud-sync.service';
 import { PushNotificationService } from '../../core/services/push-notification.service';
+import { getApiBaseUrl } from '../../core/constants/api.config';
 
 @Component({
   selector: 'app-profile',
@@ -233,6 +235,20 @@ import { PushNotificationService } from '../../core/services/push-notification.s
                 <span class="session-label">ID de Terminal:</span>
                 <span class="session-val font-mono text-xs">{{ (cloudSync.deviceId || 'DEV-LOCAL').slice(0, 16) }}</span>
               </div>
+              <ng-container *ngIf="serverHealth as sh">
+                <div class="session-row">
+                  <span class="session-label">Servidor / WS:</span>
+                  <span class="session-val font-mono text-xs">{{ formatUptime(sh.uptimeSeconds) }} • {{ sh.wsAuthenticatedClients }}/{{ sh.wsClients }} WS • {{ sh.memoryRssMb }} MB</span>
+                </div>
+                <div class="session-row">
+                  <span class="session-label">SQLite / WAL:</span>
+                  <span class="session-val font-mono text-xs">{{ formatBytes(sh.sqliteSizeBytes) }} (WAL {{ formatBytes(sh.walSizeBytes) }})</span>
+                </div>
+                <div class="session-row">
+                  <span class="session-label">Respaldos DB:</span>
+                  <span class="session-val text-xs">{{ sh.backupCount }} copias • {{ sh.lastBackupAt ? (sh.lastBackupAt | date:'dd/MM HH:mm') : 'Sin respaldo aún' }}</span>
+                </div>
+              </ng-container>
             </div>
 
             <div class="session-card-actions">
@@ -1848,9 +1864,20 @@ export class ProfileComponent implements OnInit {
   themeService = inject(ThemeService);
   cloudSync = inject(CloudSyncService);
   pushNotificationService = inject(PushNotificationService);
+  private http = inject(HttpClient);
   private router = inject(Router);
 
   isTestingSync = false;
+  serverHealth: {
+    uptimeSeconds: number;
+    memoryRssMb: number;
+    wsClients: number;
+    wsAuthenticatedClients: number;
+    sqliteSizeBytes: number;
+    walSizeBytes: number;
+    lastBackupAt: string | null;
+    backupCount: number;
+  } | null = null;
 
   profileForm = {
     fullName: '',
@@ -2006,10 +2033,30 @@ export class ProfileComponent implements OnInit {
   testConnectionSync(): void {
     this.isTestingSync = true;
     this.cloudSync.forceSync();
+    this.fetchServerHealth();
     setTimeout(() => {
       this.isTestingSync = false;
       this.showSuccess('Conectividad verificada: Telemetría WebSocket activa en este terminal.');
     }, 800);
+  }
+
+  fetchServerHealth(): void {
+    this.http.get<NonNullable<typeof this.serverHealth>>(`${getApiBaseUrl()}/health`).subscribe({
+      next: (data) => { this.serverHealth = data; },
+      error: () => { /* silenciado en modo offline */ }
+    });
+  }
+
+  formatUptime(seconds: number): string {
+    const h = Math.floor(seconds / 3600);
+    const m = Math.floor((seconds % 3600) / 60);
+    return h > 0 ? `${h}h ${m}m` : `${m}m ${seconds % 60}s`;
+  }
+
+  formatBytes(bytes: number): string {
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
   }
 
   logoutFromDevice(): void {
@@ -2033,6 +2080,7 @@ export class ProfileComponent implements OnInit {
     if (user) {
       this.populateForm(user);
     }
+    this.fetchServerHealth();
     // Refresh asynchronously from /api/auth/me to ensure data freshness
     this.authService.refreshCurrentUser().subscribe(fresh => {
       if (fresh) {

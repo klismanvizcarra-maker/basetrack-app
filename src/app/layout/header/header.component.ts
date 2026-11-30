@@ -431,7 +431,22 @@ import { getEffectiveAvatar } from '../../shared/utils/avatar.util';
             </div>
           </div>
 
-          <div class="empty-queue-msg" *ngIf="offlineSync.queueItems().length === 0 && cloudSync.pendingCount() === 0">
+          <div class="pending-list-wrapper" *ngIf="offlineSync.failedItems().length > 0" style="margin-top: 12px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+              <h5 style="margin:0;color:#ef4444;">Acciones con error de sincronización ({{ offlineSync.failedItems().length }}):</h5>
+              <button type="button" class="btn btn-secondary btn-sm" (click)="offlineSync.clearFailedItems()">Descartar todo</button>
+            </div>
+            <div class="pending-items">
+              <div class="pending-row" *ngFor="let failed of offlineSync.failedItems()" style="flex-wrap:wrap;gap:6px;">
+                <span class="method-tag">{{ failed.method }}</span>
+                <span class="item-name">{{ failed.entityName }} — <small style="color:#ef4444;">{{ failed.reason }}</small></span>
+                <button type="button" class="btn btn-secondary btn-sm" (click)="offlineSync.retryFailedItem(failed.id)">Reintentar</button>
+                <button type="button" class="btn btn-secondary btn-sm" (click)="offlineSync.dismissFailedItem(failed.id)">Descartar</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="empty-queue-msg" *ngIf="offlineSync.queueItems().length === 0 && offlineSync.failedItems().length === 0 && cloudSync.pendingCount() === 0">
             <span class="check-icon">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <polyline points="20 6 9 17 4 12"></polyline>
@@ -1997,6 +2012,7 @@ export class HeaderComponent implements OnDestroy {
     if (url.includes('cyclones')) return 'Reporte de Ciclones';
     if (url.includes('tailings')) return 'Reporte de Descarga';
     if (url.includes('incidents')) return 'Reporte de Incidentes';
+    if (url.includes('epp-warehouse')) return 'Almacén de EPP';
     if (url.includes('calculators')) return 'Calculadora Planta';
     if (url.includes('flowsheet')) return 'Diagrama P&ID';
     if (url.includes('vehicle-checklist')) return 'Checklist Camionetas';

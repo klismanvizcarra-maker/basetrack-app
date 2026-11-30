@@ -248,6 +248,12 @@ export function updateFindingStatus(req: AuthenticatedRequest, res: Response) {
     if (!existing) {
       return res.status(404).json({ success: false, message: 'Incidente no encontrado' });
     }
+    if (String(existing.status || '').toUpperCase() === 'RESUELTO') {
+      return res.status(409).json({
+        success: false,
+        message: 'Un incidente marcado como RESUELTO es definitivo y no puede modificarse.'
+      });
+    }
 
     const resolver = status === 'RESUELTO' ? resolveUserSignature(req.user, req.body?.resolved_by) : null;
     const resolvedBy = resolver ? resolver.name : null;

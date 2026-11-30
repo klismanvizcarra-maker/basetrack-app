@@ -24,6 +24,14 @@ describe('cyclone-metallurgy.util (GISTM & D.S. 024-2016-EM)', () => {
     expect(res.badgeClass).toBe('badge-danger');
   });
 
+  it('should evaluate 1RA stage with 23.5% optimal and 25.5% regular thresholds', () => {
+    expect(classifyDamSandAptitude(21.8, '1RA').status).toBe('APTO');
+    expect(classifyDamSandAptitude(23.5, '1RA').status).toBe('APTO');
+    expect(classifyDamSandAptitude(24.5, '1RA').status).toBe('OBSERVADO');
+    expect(classifyDamSandAptitude(25.5, '1RA').status).toBe('OBSERVADO');
+    expect(classifyDamSandAptitude(26.1, '1RA').status).toBe('CRITICO');
+  });
+
   it('should handle <= 0 measurements as SIN DATOS SUFICIENTES', () => {
     const res = classifyDamSandAptitude(0);
     expect(res.status).toBe('OBSERVADO');
@@ -44,5 +52,8 @@ describe('cyclone-metallurgy.util (GISTM & D.S. 024-2016-EM)', () => {
     expect(mesh200).toBeDefined();
     expect(mesh200!.sizeMicrons).toBe(74);
     expect(mesh200!.partitionPct).toBeGreaterThanOrEqual(50);
+    for (let i = 1; i < points.length; i++) {
+      expect(points[i].partitionPct).toBeGreaterThanOrEqual(points[i - 1].partitionPct);
+    }
   });
 });

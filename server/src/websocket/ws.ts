@@ -327,3 +327,14 @@ export function disconnectWsClients(target: { userId?: string; deviceId?: string
 export function getConnectedWsClientsCount(): number {
   return clients.size;
 }
+
+/**
+ * Retorna el total de conexiones WebSocket y cuántas completaron REGISTER con JWT válido.
+ */
+export function getConnectedWsStats(): { total: number; authenticated: number } {
+  let authenticated = 0;
+  for (const meta of clients.values()) {
+    if (meta.authenticated) authenticated++;
+  }
+  return { total: clients.size, authenticated };
+}

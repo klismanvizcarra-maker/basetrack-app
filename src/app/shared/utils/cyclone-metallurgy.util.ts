@@ -37,10 +37,13 @@ export interface CycloneMetallurgicalKpis {
 
 /**
  * Classifies sand quality for dam embankment raising based on -200 mesh percentage.
- * D.S. 024-2016-EM & GISTM Standard:
- * Underflow sands for embankment raising must strictly maintain % -200M <= 18.0%.
+ * - 1ra Estación (CY1/2, primera etapa): Óptimo <= 23.5%, Regular <= 25.5%, Crítico > 25.5%.
+ * - 2da Estación (CY3/4, resultado final para construcción de muro): Óptimo <= 18.0%, Alerta <= 20.0%, Crítico > 20.0%.
  */
-export function classifyDamSandAptitude(mesh200Uf: number): SandClassification {
+export function classifyDamSandAptitude(
+  mesh200Uf: number,
+  stage: '1RA' | '2DA' = '2DA'
+): SandClassification {
   const val = Number(mesh200Uf || 0);
 
   if (val <= 0) {
@@ -51,9 +54,46 @@ export function classifyDamSandAptitude(mesh200Uf: number): SandClassification {
       bgColor: 'rgba(148, 163, 184, 0.12)',
       borderColor: 'rgba(148, 163, 184, 0.3)',
       badgeClass: 'badge-muted',
-      advice: 'Ingrese mediciones granulométricas para evaluar aptitud geotécnica.',
+      advice: 'Ingrese mediciones granulométricas para evaluar la clasificación.',
       icon: '⏳'
     };
+  }
+
+  if (stage === '1RA') {
+    if (val <= 23.5) {
+      return {
+        status: 'APTO',
+        label: 'ÓPTIMO 1RA ETAPA (≤ 23.5%)',
+        color: '#10b981',
+        bgColor: 'rgba(16, 185, 129, 0.12)',
+        borderColor: 'rgba(16, 185, 129, 0.35)',
+        badgeClass: 'badge-emerald',
+        advice: 'Clasificación primaria óptima (≤ 23.5% -200M). Alimentación adecuada hacia 2da Estación de Ciclones para clasificación final del muro.',
+        icon: ''
+      };
+    } else if (val <= 25.5) {
+      return {
+        status: 'OBSERVADO',
+        label: 'REGULAR / ALERTA 1RA ETAPA (23.5 - 25.5%)',
+        color: '#f59e0b',
+        bgColor: 'rgba(245, 158, 11, 0.12)',
+        borderColor: 'rgba(245, 158, 11, 0.4)',
+        badgeClass: 'badge-warning',
+        advice: 'Finos en rango regular (23.5% - 25.5% -200M). Monitorear eficiencia hacia 2da Estación y verificar presión o desgaste de ápex/vortex en CY1/2.',
+        icon: ''
+      };
+    } else {
+      return {
+        status: 'CRITICO',
+        label: 'CRÍTICO 1RA ETAPA (> 25.5%)',
+        color: '#ef4444',
+        bgColor: 'rgba(239, 68, 68, 0.15)',
+        borderColor: 'rgba(239, 68, 68, 0.5)',
+        badgeClass: 'badge-danger',
+        advice: 'Exceso de finos -200M en 1ra Estación (> 25.5%). Sobrecarga de lamas hacia 2da Estación; corregir presión de alimentación o revisar ciclones CY1/2.',
+        icon: ''
+      };
+    }
   }
 
   if (val <= 18.0) {
@@ -119,20 +159,17 @@ export function calculateSolidsMassRecovery(feedSolids: number, ofSolids: number
  * Generates calibrated Tromp partition curve points based on actual -200 mesh measurements.
  */
 export function computeTrompCurve(
-  mesh200Feed: number,
-  mesh200Of: number,
+  _mesh200Feed: number,
+  _mesh200Of: number,
   mesh200Uf: number,
-  solidsRecovery: number
+  _solidsRecovery: number
 ): { points: TrompPoint[]; d50: number } {
-  const mf = Number(mesh200Feed || 45);
-  const mo = Number(mesh200Of || 75);
   const mu = Number(mesh200Uf || 16);
-  const rs = solidsRecovery > 0 ? solidsRecovery : 72;
 
-  // Cut size estimation (d50): in desliming cyclones, lower UF fineness correlates with d50 in 68-80 um range
-  let estimatedD50 = 74;
+  // Cut size estimation (d50): in desliming cyclones, UF fineness correlates with d50 in 48-74 um range
+  let estimatedD50 = 72;
   if (mu > 0 && mu <= 18) {
-    estimatedD50 = Math.round(74 + (18 - mu) * 0.9);
+    estimatedD50 = Math.round(74 - (18 - mu) * 0.5);
   } else if (mu > 18) {
     estimatedD50 = Math.max(Math.round(74 - (mu - 18) * 1.2), 48);
   }
@@ -152,21 +189,9 @@ export function computeTrompCurve(
   // Plitt-Lynch partition function calibrated with estimated d50 and sharpness parameter
   const sharpness = 2.8; // Typical sharpness of separation for mineral hydrocyclones
   const points: TrompPoint[] = sizes.map(s => {
-    let p: number;
-    if (s.size === 74) {
-      // Direct physical point at 74 microns (Malla 200)
-      const coarseFeed = 100 - mf;
-      const coarseUf = 100 - mu;
-      if (coarseFeed > 0) {
-        p = Math.min(Math.max((rs * coarseUf) / (100 * coarseFeed) * 100, 50), 96);
-      } else {
-        p = 82;
-      }
-    } else {
-      const ratio = s.size / estimatedD50;
-      // Logistic recovery to underflow
-      p = (1 / (1 + Math.exp(-sharpness * (Math.log(ratio))))) * 100;
-    }
+    const ratio = s.size / estimatedD50;
+    // Logistic recovery to underflow (monotonically increasing across all sieve sizes)
+    const p = (1 / (1 + Math.exp(-sharpness * Math.log(ratio)))) * 100;
     return {
       sizeMicrons: s.size,
       label: s.label,

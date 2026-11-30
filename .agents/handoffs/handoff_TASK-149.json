@@ -1,0 +1,19 @@
+{
+  "task_id": "TASK-149",
+  "summary": "Quitar sección 2. RESUMEN DEL MUESTREO DEL TURNO en reporte PDF de Ciclones",
+  "source_agent": "frontend-agent",
+  "target_agent": "qa-security-agent",
+  "timestamp": "2026-11-29T04:58:34Z",
+  "iteration": 1,
+  "deliverables": [
+    { "type": "file", "path": ".agents/.task_lock/pid" },
+    { "type": "file", "path": "GLOBAL_STATE.md" },
+    { "type": "file", "path": "public/version.json" },
+    { "type": "file", "path": "src/app/core/constants/build-info.ts" },
+    { "type": "file", "path": "src/app/features/reports/cyclone-report-pdf.component.ts" }
+  ],
+  "verification_commands": [
+    "npm run lint",
+    "npm run build"
+  ]
+}

@@ -673,6 +673,131 @@
           }
         }
       }
+    },
+    {
+      "id": "epp-items-get",
+      "method": "GET",
+      "path": "/epp/items",
+      "summary": "Listar catálogo y stock actual del almacén de EPP",
+      "auth": true,
+      "request": {
+        "headers": {
+          "Authorization": "Bearer <token>"
+        }
+      },
+      "responses": {
+        "200": {
+          "description": "Catálogo de EPP con resumen de stock bajo/agotado",
+          "body": {
+            "success": "boolean",
+            "count": "number",
+            "summary": "object",
+            "data": "array<EppItem>"
+          }
+        }
+      }
+    },
+    {
+      "id": "epp-item-barcode-get",
+      "method": "GET",
+      "path": "/epp/items/by-barcode/:barcode",
+      "summary": "Buscar EPP activo por código de barras o código interno",
+      "auth": true,
+      "request": {
+        "headers": {
+          "Authorization": "Bearer <token>"
+        }
+      },
+      "responses": {
+        "200": {
+          "description": "EPP encontrado",
+          "body": {
+            "success": "boolean",
+            "data": "object (EppItem)"
+          }
+        }
+      }
+    },
+    {
+      "id": "epp-withdraw-post",
+      "method": "POST",
+      "path": "/epp/withdraw",
+      "summary": "Registrar salida autoservicio de EPP vinculada al usuario autenticado",
+      "auth": true,
+      "request": {
+        "headers": {
+          "Authorization": "Bearer <token>",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "item_id": "string (optional if barcode provided)",
+          "barcode": "string (optional if item_id provided)",
+          "quantity": "number (>= 1)",
+          "reason": "string (optional)"
+        }
+      },
+      "responses": {
+        "201": {
+          "description": "Salida registrada y stock descontado atómicamente",
+          "body": {
+            "success": "boolean",
+            "item": "object (EppItem)",
+            "movement": "object (EppMovement)"
+          }
+        }
+      }
+    },
+    {
+      "id": "epp-restock-post",
+      "method": "POST",
+      "path": "/epp/restock",
+      "summary": "Registrar ingreso o reposición de stock en almacén EPP (ADMIN/SUPERVISOR)",
+      "auth": true,
+      "request": {
+        "headers": {
+          "Authorization": "Bearer <token>",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "item_id": "string (optional if barcode provided)",
+          "barcode": "string (optional if item_id provided)",
+          "quantity": "number (>= 1)",
+          "document_ref": "string (optional)",
+          "reason": "string (optional)"
+        }
+      },
+      "responses": {
+        "201": {
+          "description": "Ingreso registrado",
+          "body": {
+            "success": "boolean",
+            "item": "object (EppItem)",
+            "movement": "object (EppMovement)"
+          }
+        }
+      }
+    },
+    {
+      "id": "epp-movements-get",
+      "method": "GET",
+      "path": "/epp/movements",
+      "summary": "Consultar historial Kardex de ingresos, salidas y ajustes de EPP",
+      "auth": true,
+      "request": {
+        "headers": {
+          "Authorization": "Bearer <token>"
+        }
+      },
+      "responses": {
+        "200": {
+          "description": "Listado de movimientos de almacén EPP",
+          "body": {
+            "success": "boolean",
+            "count": "number",
+            "data": "array<EppMovement>"
+          }
+        }
+      }
     }
   ],
   "commonSchemas": {

@@ -345,10 +345,6 @@ import { ToastService } from '../../core/services/toast.service';
                       <button type="button" class="btn-resolve" (click)="startResolve(item)">
                         Marcar Resuelto
                       </button>
-                    } @else {
-                      <button type="button" class="btn-reopen" (click)="reopenIncident(item)">
-                        Reabrir
-                      </button>
                     }
                   }
 
@@ -1021,17 +1017,6 @@ import { ToastService } from '../../core/services/toast.service';
       cursor: pointer;
     }
 
-    .btn-reopen {
-      padding: 0.42rem 0.75rem;
-      border-radius: 7px;
-      border: 1px solid #cbd5e1;
-      background: #ffffff;
-      color: #334155;
-      font-size: 0.76rem;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
     .btn-delete {
       border: 1px solid #fecaca;
       background: #fef2f2;
@@ -1363,15 +1348,6 @@ export class IncidentsComponent implements OnInit {
     if (hours < 24) return `${prefix} ${hours} h`;
     const days = Math.round(hours / 24);
     return `${prefix} ${days} d`;
-  }
-
-  async reopenIncident(item: OperationalFinding): Promise<void> {
-    this.errorMessage.set(null);
-    try {
-      await this.findingsService.updateFindingStatus(item.id, 'PENDIENTE');
-    } catch (err) {
-      this.errorMessage.set(serverErrorMessage(err, 'No se pudo reabrir el incidente.'));
-    }
   }
 
   async deleteIncident(item: OperationalFinding): Promise<void> {

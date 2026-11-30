@@ -163,31 +163,9 @@ import { PdfFindingsSectionComponent } from './pdf-findings-section.component';
             </p>
           </div>
 
-          <!-- 2. RESUMEN CALCULADO DE LAS MUESTRAS (sin parámetros supuestos de presión ni ciclones en línea) -->
+          <!-- 2. OBSERVACIONES -->
           <div class="doc-section">
-            <div class="section-heading">2. RESUMEN DEL MUESTREO DEL TURNO</div>
-            <div class="three-col-grid">
-              <div class="info-block">
-                <span class="block-title">Muestras registradas:</span>
-                <span class="block-val">{{ totalSamples }}</span>
-                <span class="block-sub">{{ batteryCount }} batería(s) muestreada(s)</span>
-              </div>
-              <div class="info-block">
-                <span class="block-title">Muestras bajo mínimo -200M OF:</span>
-                <span class="block-val" [class.highlight-red]="samplesBelowMin > 0">{{ samplesBelowMin }}</span>
-                <span class="block-sub">Mínimo de planta: {{ minMesh }}%</span>
-              </div>
-              <div class="info-block">
-                <span class="block-title">Rango presión de alimentación:</span>
-                <span class="block-val">{{ pressureRange }}</span>
-                <span class="block-sub">Parámetro de planta (no medido por el sistema)</span>
-              </div>
-            </div>
-          </div>
-
-          <!-- 3. OBSERVACIONES -->
-          <div class="doc-section">
-            <div class="section-heading">3. OBSERVACIONES METALÚRGICAS Y CONSIGNAS DE TURNO</div>
+            <div class="section-heading">2. OBSERVACIONES METALÚRGICAS Y CONSIGNAS DE TURNO</div>
             <div class="notes-content-box">
               <ng-container *ngIf="samplesBelowMin > 0; else noObs">
                 {{ samplesBelowMin }} muestra(s) con malla -200 en overflow por debajo del mínimo de planta ({{ minMesh }}%). Requiere revisión del corte de clasificación.
@@ -788,16 +766,8 @@ export class CycloneReportPdfComponent implements OnInit {
     return this.plantParams.parameters().cyclones_min_mesh200_of;
   }
 
-  get pressureRange(): string {
-    return this.plantParams.feedPressureRange();
-  }
-
   get meshOk(): boolean {
     return this.calcAvg.mesh200_of >= this.minMesh;
-  }
-
-  get batteryCount(): number {
-    return new Set((this.samples || []).map(s => s.battery_tag)).size;
   }
 
   get samplesBelowMin(): number {
