@@ -74,7 +74,7 @@
 | `TASK-159` | Release v1.1.0 (Almacen EPP, Ciclones, Observabilidad y Alertas Predictivas) | devops-cloud-agent | `DONE` | `0/3` | CHANGELOG.md y package.json 1.1.0; tag v1.1.0 publicado; push a origin/main; prueba de humo /api/health OK |
 | `TASK-160` | Seleccion individual/multiple de eventos con reporte completo y absolucion en un solo PDF | frontend-agent | `DONE` | `0/3` | Seleccion por evento, vista previa/PDF completo con reporte y problema absuelto, paginacion limpia sin cortes, npm run verify OK |
 | `TASK-161` | Habilitar creacion de nuevos usuarios con selector de tipo/rol en Administracion | backend-agent | `DONE` | `0/3` | POST /api/admin/users habilitado para ADMIN con validacion de rol/duplicados, modal Nuevo Usuario en Admin con selector de tipo de usuario, npm run verify OK |
-| `TASK-162` | Release v1.2.0 (Eventos completos en PDF y creacion de usuarios en Administracion) | devops-cloud-agent | `TODO` | `0/3` | CHANGELOG.md y package.json 1.2.0; tag v1.2.0 publicado; push a origin/main; prueba de humo /api/health OK |
+| `TASK-162` | Release v1.2.0 (Eventos completos en PDF y creacion de usuarios en Administracion) | devops-cloud-agent | `DONE` | `0/3` | CHANGELOG.md y package.json 1.2.0; tag v1.2.0 publicado; push a origin/main; prueba de humo /api/health OK |
 
 > **Estados Válidos**: `BACKLOG` | `TODO` | `IN_PROGRESS` | `IN_REVIEW_QA` | `AWAITING_HUMAN_APPROVAL` | `BLOCKED` | `DONE`
 
@@ -196,3 +196,5 @@
 | `2026-11-30` | backend-agent | qa-security-agent | `TASK-161` | Habilitar creacion de nuevos usuarios con selector de tipo/rol en Administracion. Comandos: `npm run verify` |
 | `2026-11-30` | qa-security-agent | orchestrator-agent | `TASK-160` | Aprobada por QA -> DONE. Sin lección: Funcionalidad nueva verificada con npm run verify. |
 | `2026-11-30` | qa-security-agent | orchestrator-agent | `TASK-161` | Aprobada por QA -> DONE. Sin lección: Funcionalidad nueva verificada con npm run verify. |
+| `2026-11-30` | devops-cloud-agent | qa-security-agent | `TASK-162` | Release v1.2.0 (Eventos completos en PDF y creacion de usuarios en Administracion). Comandos: `npm run verify` |
+| `2026-11-30` | qa-security-agent | orchestrator-agent | `TASK-162` | Aprobada por QA -> DONE. Sin lección: Release v1.2.0 publicado y verificado. |
