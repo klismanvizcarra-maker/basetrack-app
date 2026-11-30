@@ -51,11 +51,123 @@ export function getAllUsers(req: Request, res: Response) {
   }
 }
 
+const ALLOWED_ADMIN_ROLES = ['ADMIN', 'SUPERVISOR', 'OPERATOR', 'MAINTENANCE'] as const;
+
 export function createUserByAdmin(req: AuthenticatedRequest, res: Response) {
-  return res.status(403).json({
-    success: false,
-    message: 'La creación manual de usuarios está estrictamente deshabilitada (PROHIBIDO). La plataforma opera exclusivamente con la nómina oficial del personal de planta cargada por CSV.'
-  });
+  try {
+    const rawUsername = (req.body?.username || '').toString().trim();
+    const rawFullName = (req.body?.full_name || req.body?.fullName || '').toString().trim();
+    const rawEmail = (req.body?.email || '').toString().trim();
+    const rawRole = (req.body?.role || 'OPERATOR').toString().toUpperCase().trim();
+    const rawShift = (req.body?.shift || 'G1').toString().toUpperCase().trim();
+    const rawDocumentId = (req.body?.document_id || req.body?.dni || '').toString().trim();
+    const providedPassword = typeof req.body?.password === 'string' ? req.body.password.trim() : '';
+
+    if (!rawUsername || rawUsername.length < 3) {
+      return res.status(400).json({
+        success: false,
+        message: 'El nombre de usuario es obligatorio y debe tener al menos 3 caracteres.'
+      });
+    }
+
+    if (!rawFullName) {
+      return res.status(400).json({
+        success: false,
+        message: 'El nombre completo es obligatorio.'
+      });
+    }
+
+    if (!ALLOWED_ADMIN_ROLES.includes(rawRole as any)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Tipo de usuario inválido. Debe ser ADMIN, SUPERVISOR, OPERATOR o MAINTENANCE.'
+      });
+    }
+
+    if (providedPassword && providedPassword.length < 6) {
+      return res.status(400).json({
+        success: false,
+        message: 'La contraseña inicial debe tener al menos 6 caracteres.'
+      });
+    }
+
+    const email = rawEmail || `${rawUsername.toLowerCase().replace(/[^a-z0-9._-]/g, '')}@basetrack.local`;
+    const shift = ['G1', 'G2', 'G3', 'G4', 'GENERAL', 'ADMIN'].includes(rawShift)
+      ? rawShift
+      : normalizeShift(rawShift);
+
+    const existing = db
+      .prepare('SELECT id, username, email FROM users WHERE LOWER(username) = LOWER(?) OR LOWER(email) = LOWER(?)')
+      .get(rawUsername, email) as any;
+
+    if (existing) {
+      return res.status(409).json({
+        success: false,
+        message: existing.username.toLowerCase() === rawUsername.toLowerCase()
+          ? `El usuario "${rawUsername}" ya existe.`
+          : `El correo "${email}" ya está registrado en otra cuenta.`
+      });
+    }
+
+    const useGenerated = !providedPassword || PUBLIC_DEFAULT_PASSWORDS.has(providedPassword);
+    const plainPassword = useGenerated ? generateTemporaryPassword() : providedPassword;
+    const passwordHash = bcrypt.hashSync(plainPassword, 10);
+    const userId = crypto.randomUUID();
+    const documentId = rawDocumentId || `DNI-${Math.floor(10000000 + Math.random() * 90000000)}`;
+    const primaryRoleMap: Record<string, string> = {
+      ADMIN: 'ADMIN',
+      SUPERVISOR: 'SUPERVISOR',
+      MAINTENANCE: 'MANTENIMIENTO',
+      OPERATOR: 'OPERADOR_BOMBAS'
+    };
+    const primaryRole = primaryRoleMap[rawRole] || 'OPERADOR_BOMBAS';
+
+    db.prepare(`
+      INSERT INTO users (id, username, email, password_hash, full_name, role, shift, avatar_url, document_id, radio_channel, phone_extension, primary_role, must_change_password)
+      VALUES (?, ?, ?, ?, ?, ?, ?, NULL, ?, 'Canal 1 Operaciones', NULL, ?, 1)
+    `).run(userId, rawUsername, email, passwordHash, rawFullName, rawRole, shift, documentId, primaryRole);
+
+    if (rawRole !== 'ADMIN' && ['G1', 'G2', 'G3', 'G4'].includes(shift)) {
+      const existingCrew = db.prepare('SELECT id FROM crew_members WHERE document_id = ?').get(documentId) as any;
+      if (!existingCrew) {
+        db.prepare(`
+          INSERT INTO crew_members (id, name, document_id, primary_role, shift_code, radio_channel, phone_extension, status, avatar_url)
+          VALUES (?, ?, ?, ?, ?, 'Canal 1 Operaciones', NULL, 'EN_TURNO', NULL)
+        `).run(crypto.randomUUID(), rawFullName, documentId, primaryRole, shift);
+      }
+    }
+
+    const createdUser = db
+      .prepare('SELECT id, username, email, full_name, role, shift, avatar_url, COALESCE(is_active, 1) as is_active, created_at FROM users WHERE id = ?')
+      .get(userId);
+
+    logAudit(
+      req.user?.userId || null,
+      req.user?.username || 'admin',
+      'ADMIN_CREATE_USER',
+      'users',
+      userId,
+      `Usuario creado por administrador: ${rawUsername} (${rawRole}, ${shift})`,
+      req.ip || '127.0.0.1'
+    );
+
+    broadcastWsEvent({
+      entity: 'users',
+      action: 'create',
+      key: 'basetrack_users',
+      payload: createdUser,
+      deviceId: req.headers['x-device-id']?.toString() || 'server_api'
+    });
+
+    return res.status(201).json({
+      success: true,
+      data: createdUser,
+      ...(useGenerated ? { temporaryPassword: plainPassword } : {}),
+      message: `Usuario ${rawUsername} (${rawRole}) creado exitosamente.`
+    });
+  } catch (error: any) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
 }
 
 export function createUsersBulk(req: AuthenticatedRequest, res: Response) {

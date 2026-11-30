@@ -72,6 +72,8 @@
 | ID Tarea | Descripción | Asignado a | Estado | Iteración QA | Criterios de Aceptación |
 | :--- | :--- | :--- | :--- | :---: | :--- |
 | `TASK-159` | Release v1.1.0 (Almacen EPP, Ciclones, Observabilidad y Alertas Predictivas) | devops-cloud-agent | `DONE` | `0/3` | CHANGELOG.md y package.json 1.1.0; tag v1.1.0 publicado; push a origin/main; prueba de humo /api/health OK |
+| `TASK-160` | Seleccion individual/multiple de eventos con reporte completo y absolucion en un solo PDF | frontend-agent | `DONE` | `0/3` | Seleccion por evento, vista previa/PDF completo con reporte y problema absuelto, paginacion limpia sin cortes, npm run verify OK |
+| `TASK-161` | Habilitar creacion de nuevos usuarios con selector de tipo/rol en Administracion | backend-agent | `DONE` | `0/3` | POST /api/admin/users habilitado para ADMIN con validacion de rol/duplicados, modal Nuevo Usuario en Admin con selector de tipo de usuario, npm run verify OK |
 
 > **Estados Válidos**: `BACKLOG` | `TODO` | `IN_PROGRESS` | `IN_REVIEW_QA` | `AWAITING_HUMAN_APPROVAL` | `BLOCKED` | `DONE`
 
@@ -189,3 +191,7 @@
 | `2026-11-30` | orchestrator-agent | orchestrator-agent | `TASK-111..TASK-158` | Archivadas 48 tareas DONE (FASE 2: Estabilización, Gobierno SKILL MAESTRO y Evolución Operativa) en .agents/archive/tasks_2026-11-30.md (--keep 0). |
 | `2026-11-30` | devops-cloud-agent | devops-cloud-agent | `TASK-159` | Release v1.1.0 (Almacen EPP, Ciclones, Observabilidad y Alertas Predictivas). Comandos: `./.agents/scripts/validate-state.sh` |
 | `2026-11-30` | qa-security-agent | orchestrator-agent | `TASK-159` | Aprobada por QA -> DONE. Sin lección: Release v1.1.0 publicado en origin/main y tag v1.1.0.. |
+| `2026-11-30` | frontend-agent | qa-security-agent | `TASK-160` | Seleccion individual/multiple de eventos con reporte completo y absolucion en un solo PDF. Comandos: `npm run verify` |
+| `2026-11-30` | backend-agent | qa-security-agent | `TASK-161` | Habilitar creacion de nuevos usuarios con selector de tipo/rol en Administracion. Comandos: `npm run verify` |
+| `2026-11-30` | qa-security-agent | orchestrator-agent | `TASK-160` | Aprobada por QA -> DONE. Sin lección: Funcionalidad nueva verificada con npm run verify. |
+| `2026-11-30` | qa-security-agent | orchestrator-agent | `TASK-161` | Aprobada por QA -> DONE. Sin lección: Funcionalidad nueva verificada con npm run verify. |
