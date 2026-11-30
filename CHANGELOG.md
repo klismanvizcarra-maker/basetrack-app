@@ -3,6 +3,16 @@
 Todos los cambios notables de **BASETRACK APP** se documentan en este archivo.
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el versionado sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## [1.2.0] - 2026-11-30
+
+### Added
+- **Reporte Completo de Eventos en PDF (`TASK-160`)**:
+  - Selección individual y múltiple de eventos en *Reporte de Incidentes* con botón directo **Ver / PDF** por tarjeta y barra de selección masiva.
+  - Ficha integral en PDF que consolida el reporte del problema detectado, acción inmediata, problema absuelto/resuelto, firmas digitales y comparativa fotográfica Antes/Después con paginación limpia por bloques (`exportBlocksToPdf`).
+- **Creación de Usuarios en Administración (`TASK-161`)**:
+  - Endpoint `POST /api/admin/users` habilitado para administradores con validación de duplicados, generación opcional de contraseña temporal y sincronización automática con `crew_members`.
+  - Botón **+ Nuevo Usuario** y modal en *Administración → Usuarios* con selector de tipo de usuario (`ADMIN`, `SUPERVISOR`, `OPERATOR`, `MAINTENANCE`) y guardia asignada.
+
 ## [1.1.0] - 2026-11-30
 
 ### Added
