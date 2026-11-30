@@ -71,6 +71,7 @@
 
 | ID Tarea | Descripción | Asignado a | Estado | Iteración QA | Criterios de Aceptación |
 | :--- | :--- | :--- | :--- | :---: | :--- |
+| `TASK-159` | Release v1.1.0 (Almacen EPP, Ciclones, Observabilidad y Alertas Predictivas) | devops-cloud-agent | `IN_PROGRESS` | `0/3` | CHANGELOG.md y package.json 1.1.0; tag v1.1.0 publicado; push a origin/main; prueba de humo /api/health OK |
 
 > **Estados Válidos**: `BACKLOG` | `TODO` | `IN_PROGRESS` | `IN_REVIEW_QA` | `AWAITING_HUMAN_APPROVAL` | `BLOCKED` | `DONE`
 
