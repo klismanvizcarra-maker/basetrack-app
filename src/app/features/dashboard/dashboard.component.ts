@@ -6,6 +6,7 @@ import { MasterSheetEntry, SheetSummary } from '../../core/models/master-sheet.m
 import { MasterAreaPanelsComponent } from './master-area-panels.component';
 import { PlantParametersService } from '../../core/services/plant-parameters.service';
 import { CriticalIncidentsAlertComponent } from '../../shared/ui/critical-incidents-alert.component';
+import { PredictiveAlertsBannerComponent } from '../../shared/ui/predictive-alerts-banner.component';
 
 export interface TrendMetricConfig {
   id: string;
@@ -102,7 +103,8 @@ export interface TrendStatsSummary {
     CommonModule,
     FormsModule,
     MasterAreaPanelsComponent,
-    CriticalIncidentsAlertComponent
+    CriticalIncidentsAlertComponent,
+    PredictiveAlertsBannerComponent
   ],
   template: `
     <div class="dashboard-page animate-fade-in">
@@ -161,6 +163,7 @@ export interface TrendStatsSummary {
       </header>
 
       <app-critical-incidents-alert></app-critical-incidents-alert>
+      <app-predictive-alerts-banner></app-predictive-alerts-banner>
 
         <!-- Date Navigator & Logbook Status Banner -->
         <div class="mastersheet-toolbar glass-panel">

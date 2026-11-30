@@ -457,6 +457,48 @@ export function initDatabase() {
       created_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
 
+    -- Almacén de EPP: Catálogo y Stock Actual
+    CREATE TABLE IF NOT EXISTS epp_items (
+      id TEXT PRIMARY KEY,
+      barcode TEXT UNIQUE NOT NULL,
+      code TEXT NOT NULL,
+      name TEXT NOT NULL,
+      category TEXT NOT NULL DEFAULT 'GENERAL',
+      size TEXT,
+      unit TEXT NOT NULL DEFAULT 'UNIDAD',
+      stock_current INTEGER NOT NULL DEFAULT 0 CHECK(stock_current >= 0),
+      stock_min INTEGER NOT NULL DEFAULT 5 CHECK(stock_min >= 0),
+      max_per_withdrawal INTEGER NOT NULL DEFAULT 5 CHECK(max_per_withdrawal >= 1),
+      location TEXT,
+      description TEXT,
+      is_active INTEGER NOT NULL DEFAULT 1,
+      created_by TEXT,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    -- Almacén de EPP: Kardex Inmutable de Ingresos, Salidas y Ajustes
+    CREATE TABLE IF NOT EXISTS epp_movements (
+      id TEXT PRIMARY KEY,
+      item_id TEXT NOT NULL,
+      item_barcode TEXT NOT NULL,
+      item_name TEXT NOT NULL,
+      type TEXT NOT NULL CHECK(type IN ('IN', 'OUT', 'ADJUST')),
+      quantity INTEGER NOT NULL,
+      stock_before INTEGER NOT NULL,
+      stock_after INTEGER NOT NULL,
+      user_id TEXT NOT NULL,
+      user_name TEXT NOT NULL,
+      user_dni TEXT,
+      user_role TEXT,
+      user_guardia TEXT,
+      document_ref TEXT,
+      reason TEXT,
+      site_date TEXT NOT NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      FOREIGN KEY(item_id) REFERENCES epp_items(id)
+    );
+
     -- Indexes for performance
     CREATE INDEX IF NOT EXISTS idx_pumps_tag ON pump_reports(tag);
     CREATE INDEX IF NOT EXISTS idx_pumps_created ON pump_reports(created_at);
@@ -478,6 +520,11 @@ export function initDatabase() {
     CREATE INDEX IF NOT EXISTS idx_push_user_id ON push_subscriptions(user_id);
     CREATE INDEX IF NOT EXISTS idx_push_endpoint ON push_subscriptions(endpoint);
     CREATE INDEX IF NOT EXISTS idx_findings_module_date ON operational_findings(module, report_date DESC);
+    CREATE INDEX IF NOT EXISTS idx_epp_items_barcode ON epp_items(barcode);
+    CREATE INDEX IF NOT EXISTS idx_epp_items_active ON epp_items(is_active);
+    CREATE INDEX IF NOT EXISTS idx_epp_movements_item ON epp_movements(item_id, created_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_epp_movements_date ON epp_movements(site_date DESC, created_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_epp_movements_user ON epp_movements(user_id, created_at DESC);
   `);
 
   // Safe migration: remove CHECK constraint on vehicle_plate from existing vehicle_checklists if present

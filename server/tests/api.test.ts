@@ -49,6 +49,14 @@ test('1. GET /api/health should return online status', async () => {
   const data = await res.json() as any;
   assert.strictEqual(data.status, 'online');
   assert.ok(data.database.includes('node:sqlite'));
+  assert.strictEqual(typeof data.uptimeSeconds, 'number');
+  assert.strictEqual(typeof data.memoryRssMb, 'number');
+  assert.strictEqual(typeof data.wsClients, 'number');
+  assert.strictEqual(typeof data.wsAuthenticatedClients, 'number');
+  assert.strictEqual(typeof data.sqliteSizeBytes, 'number');
+  assert.strictEqual(typeof data.walSizeBytes, 'number');
+  assert.strictEqual(typeof data.backupCount, 'number');
+  assert.ok(data.lastBackupAt === null || typeof data.lastBackupAt === 'string');
 });
 
 test('2. POST /api/auth/login should authenticate admin and return JWT', async () => {
@@ -2056,17 +2064,104 @@ test('50. Operational Findings: POST, GET and DELETE /api/findings across PUMPS,
   assert.ok('created_by_dni' in patchJson.data);
   assert.ok('resolved_by_dni' in patchJson.data);
 
-  // Reabrir limpia las firmas de cierre
+  // Un incidente RESUELTO no puede volver a reabrirse ni modificarse
   const reopenRes = await fetch(`${baseUrl}/findings/${incJson.data.id}/status`, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json', ...authHeaders() },
     body: JSON.stringify({ status: 'PENDIENTE' })
   });
-  assert.strictEqual(reopenRes.status, 200);
+  assert.strictEqual(reopenRes.status, 409);
   const reopenJson = await reopenRes.json() as any;
-  assert.strictEqual(reopenJson.data.status, 'PENDIENTE');
-  assert.strictEqual(reopenJson.data.resolved_by, null);
-  assert.strictEqual(reopenJson.data.resolved_by_dni, null);
+  assert.strictEqual(reopenJson.success, false);
+});
+
+test('33. Almacén de EPP: catálogo, lectura por código de barras, retiro autoservicio atómico, ingreso y kardex', async () => {
+  const testBarcode = `7750001${Date.now().toString().slice(-5)}`;
+
+  // 1. Crear EPP con stock inicial 5 y límite por retiro 2
+  const createRes = await fetch(`${baseUrl}/epp/items`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...authHeaders() },
+    body: JSON.stringify({
+      barcode: testBarcode,
+      name: 'Respirador Media Cara 3M 7502',
+      category: 'RESPIRATORIA',
+      size: 'M',
+      unit: 'UNIDAD',
+      stock_current: 5,
+      stock_min: 2,
+      max_per_withdrawal: 2,
+      location: 'Estante A-1'
+    })
+  });
+  assert.strictEqual(createRes.status, 201);
+  const createJson = await createRes.json() as any;
+  assert.strictEqual(createJson.success, true);
+  assert.strictEqual(createJson.data.stock_current, 5);
+  const itemId = createJson.data.id;
+
+  // 2. Buscar por código de barras (simulando escáner de cámara)
+  const scanRes = await fetch(`${baseUrl}/epp/items/by-barcode/${testBarcode}`, {
+    headers: authHeaders()
+  });
+  assert.strictEqual(scanRes.status, 200);
+  const scanJson = await scanRes.json() as any;
+  assert.strictEqual(scanJson.data.id, itemId);
+
+  // 3. Intentar retirar más del máximo permitido (3 > 2) -> HTTP 400
+  const maxErrRes = await fetch(`${baseUrl}/epp/withdraw`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...authHeaders() },
+    body: JSON.stringify({ barcode: testBarcode, quantity: 3 })
+  });
+  assert.strictEqual(maxErrRes.status, 400);
+
+  // 4. Retiro autoservicio válido de 2 unidades -> stock pasa de 5 a 3
+  const withdraw1 = await fetch(`${baseUrl}/epp/withdraw`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...authHeaders() },
+    body: JSON.stringify({ barcode: testBarcode, quantity: 2, reason: 'Cambio de turno' })
+  });
+  assert.strictEqual(withdraw1.status, 201);
+  const withdraw1Json = await withdraw1.json() as any;
+  assert.strictEqual(withdraw1Json.item.stock_current, 3);
+  assert.strictEqual(withdraw1Json.movement.type, 'OUT');
+  assert.strictEqual(withdraw1Json.movement.quantity, 2);
+  assert.ok(withdraw1Json.movement.user_name);
+
+  // 5. Retirar 2 veces más: 2 (queda 1) y luego intentar 2 (stock insuficiente -> HTTP 409)
+  const withdraw2 = await fetch(`${baseUrl}/epp/withdraw`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...authHeaders() },
+    body: JSON.stringify({ item_id: itemId, quantity: 2 })
+  });
+  assert.strictEqual(withdraw2.status, 201);
+
+  const withdrawFail = await fetch(`${baseUrl}/epp/withdraw`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...authHeaders() },
+    body: JSON.stringify({ item_id: itemId, quantity: 2 })
+  });
+  assert.strictEqual(withdrawFail.status, 409);
+
+  // 6. Ingreso / Reposición (+10) -> stock pasa de 1 a 11
+  const restockRes = await fetch(`${baseUrl}/epp/restock`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...authHeaders() },
+    body: JSON.stringify({ item_id: itemId, quantity: 10, document_ref: 'GR-001-2026' })
+  });
+  assert.strictEqual(restockRes.status, 201);
+  const restockJson = await restockRes.json() as any;
+  assert.strictEqual(restockJson.item.stock_current, 11);
+  assert.strictEqual(restockJson.movement.type, 'IN');
+
+  // 7. Consultar Kardex del ítem
+  const movRes = await fetch(`${baseUrl}/epp/movements?item_id=${itemId}`, {
+    headers: authHeaders()
+  });
+  assert.strictEqual(movRes.status, 200);
+  const movJson = await movRes.json() as any;
+  assert.ok(movJson.count >= 4, 'Debe registrar carga inicial, 2 salidas y 1 ingreso');
 });
 
 test.after(async () => {

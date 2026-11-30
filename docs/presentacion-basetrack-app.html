@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BASETRACK APP — Presentación Ejecutiva</title>
+  <style>
+    :root {
+      --cobalt: #031795;
+      --cobalt-dark: #02106b;
+      --cobalt-light: #2563eb;
+      --emerald: #10b981;
+      --amber: #f59e0b;
+      --danger: #ef4444;
+      --bg-deep: #060d1f;
+      --bg-card: rgba(15, 23, 42, 0.72);
+      --border: rgba(148, 163, 184, 0.2);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg-deep);
+      color: var(--text);
+      user-select: none;
+    }
+
+    /* Animated ambient background */
+    .bg-canvas {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      background:
+        radial-gradient(circle at 15% 20%, rgba(3, 23, 149, 0.45), transparent 45%),
+        radial-gradient(circle at 85% 80%, rgba(16, 185, 129, 0.18), transparent 45%),
+        radial-gradient(circle at 60% 15%, rgba(37, 99, 235, 0.22), transparent 40%),
+        #050b1a;
+      overflow: hidden;
+    }
+
+    .bg-grid {
+      position: absolute;
+      inset: -50%;
+      background-image:
+        linear-gradient(rgba(148, 163, 184, 0.06) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(148, 163, 184, 0.06) 1px, transparent 1px);
+      background-size: 56px 56px;
+      transform: perspective(700px) rotateX(45deg);
+      animation: gridDrift 22s linear infinite;
+    }
+
+    @keyframes gridDrift {
+      0% { transform: perspective(700px) rotateX(45deg) translateY(0); }
+      100% { transform: perspective(700px) rotateX(45deg) translateY(56px); }
+    }
+
+    .orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(70px);
+      opacity: 0.45;
+      animation: floatOrb 12s ease-in-out infinite alternate;
+    }
+    .orb-1 { width: 340px; height: 340px; background: #031795; top: -80px; left: -60px; }
+    .orb-2 { width: 280px; height: 280px; background: #10b981; bottom: -80px; right: -40px; animation-delay: -5s; }
+
+    @keyframes floatOrb {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(40px, -30px) scale(1.12); }
+    }
+
+    /* Progress bar */
+    .progress-track {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      height: 4px;
+      background: rgba(255,255,255,0.08);
+      z-index: 50;
+    }
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #38bdf8, #10b981);
+      transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+      width: 12.5%;
+    }
+
+    /* Top HUD */
+    .hud-top {
+      position: fixed;
+      top: 16px;
+      left: 28px;
+      right: 28px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 40;
+      pointer-events: none;
+    }
+    .brand-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 16px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.7);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(12px);
+      font-weight: 800;
+      font-size: 0.86rem;
+      letter-spacing: 0.05em;
+    }
+    .pulse-dot {
+      width: 9px; height: 9px;
+      border-radius: 50%;
+      background: var(--emerald);
+      box-shadow: 0 0 10px var(--emerald);
+      animation: pulse 1.8s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.4); opacity: 0.55; }
+    }
+
+    .hud-right {
+      display: flex;
+      gap: 10px;
+      pointer-events: auto;
+    }
+    .hud-btn {
+      padding: 7px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.72);
+      color: var(--text);
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      backdrop-filter: blur(12px);
+      transition: background 0.2s, transform 0.2s;
+    }
+    .hud-btn:hover { background: rgba(37, 99, 235, 0.35); transform: translateY(-1px); }
+
+    /* Deck container */
+    .deck {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      height: 100%;
+    }
+
+    .slide {
+      position: absolute;
+      inset: 0;
+      padding: 84px 64px 86px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      max-width: 1280px;
+      margin: 0 auto;
+      opacity: 0;
+      transform: translateX(60px) scale(0.97);
+      pointer-events: none;
+      transition:
+        opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .slide.prev {
+      opacity: 0;
+      transform: translateX(-60px) scale(0.97);
+    }
+
+    .slide.active {
+      opacity: 1;
+      transform: translateX(0) scale(1);
+      pointer-events: auto;
+    }
+
+    /* Staggered element animations inside active slide */
+    .slide .anim {
+      opacity: 0;
+      transform: translateY(22px);
+      transition: opacity 0.55s ease, transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .slide.active .anim { opacity: 1; transform: translateY(0); }
+    .slide.active .d1 { transition-delay: 0.08s; }
+    .slide.active .d2 { transition-delay: 0.16s; }
+    .slide.active .d3 { transition-delay: 0.24s; }
+    .slide.active .d4 { transition-delay: 0.32s; }
+    .slide.active .d5 { transition-delay: 0.40s; }
+    .slide.active .d6 { transition-delay: 0.48s; }
+
+    /* Typography & Badges */
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      width: fit-content;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(37, 99, 235, 0.18);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: #7dd3fc;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      margin-bottom: 16px;
+    }
+
+    h1 {
+      font-size: clamp(2.3rem, 4.8vw, 4rem);
+      font-weight: 900;
+      line-height: 1.08;
+      letter-spacing: -0.02em;
+      margin-bottom: 18px;
+      background: linear-gradient(135deg, #ffffff 30%, #93c5fd 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    h2 {
+      font-size: clamp(1.7rem, 3vw, 2.5rem);
+      font-weight: 800;
+      line-height: 1.15;
+      margin-bottom: 10px;
+    }
+
+    .lead {
+      font-size: clamp(1rem, 1.5vw, 1.25rem);
+      color: #cbd5e1;
+      line-height: 1.55;
+      max-width: 780px;
+    }
+
+    /* Grids & Cards */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+      margin-top: 24px;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      margin-top: 24px;
+    }
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 22px;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      backdrop-filter: blur(14px);
+      transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+    .card:hover {
+      transform: translateY(-4px);
+      border-color: rgba(56, 189, 248, 0.45);
+      box-shadow: 0 14px 32px rgba(3, 23, 149, 0.28);
+    }
+
+    .card-icon {
+      width: 38px; height: 38px;
+      border-radius: 10px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(37, 99, 235, 0.2);
+      color: #60a5fa;
+      margin-bottom: 12px;
+    }
+    .card-icon.green { background: rgba(16, 185, 129, 0.18); color: #34d399; }
+    .card-icon.amber { background: rgba(245, 158, 11, 0.18); color: #fbbf24; }
+    .card-icon.red { background: rgba(239, 68, 68, 0.18); color: #f87171; }
+
+    .card h3 {
+      font-size: 1.05rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+      color: #f8fafc;
+    }
+    .card p, .card li {
+      font-size: 0.9rem;
+      color: #cbd5e1;
+      line-height: 1.48;
+    }
+    .card ul {
+      padding-left: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .stat-big {
+      font-size: 2.1rem;
+      font-weight: 900;
+      color: #38bdf8;
+      margin-bottom: 4px;
+      font-variant-numeric: tabular-nums;
+    }
+    .stat-big.green { color: #34d399; }
+    .stat-big.amber { color: #fbbf24; }
+
+    /* Comparison table */
+    .vs-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+      margin-top: 24px;
+    }
+    .vs-bad { border-color: rgba(239, 68, 68, 0.35); }
+    .vs-good { border-color: rgba(16, 185, 129, 0.45); background: rgba(16, 185, 129, 0.08); }
+
+    /* Stepper / Timeline */
+    .timeline {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 12px;
+      margin-top: 28px;
+    }
+    .step-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      position: relative;
+    }
+    .step-num {
+      width: 28px; height: 28px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--cobalt), var(--cobalt-light));
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 0.85rem;
+      margin-bottom: 10px;
+    }
+
+    /* Bottom Navigation */
+    .hud-bottom {
+      position: fixed;
+      bottom: 20px;
+      left: 28px;
+      right: 28px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 40;
+    }
+    .dots {
+      display: flex;
+      gap: 8px;
+    }
+    .dot {
+      width: 10px; height: 10px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.35);
+      cursor: pointer;
+      transition: width 0.3s, background 0.3s;
+    }
+    .dot.active {
+      width: 28px;
+      background: #38bdf8;
+    }
+    .nav-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .slide-counter {
+      font-size: 0.85rem;
+      color: var(--muted);
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      margin-right: 6px;
+    }
+    .nav-btn {
+      padding: 9px 16px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.8);
+      color: var(--text);
+      font-weight: 700;
+      font-size: 0.86rem;
+      cursor: pointer;
+      backdrop-filter: blur(10px);
+      transition: background 0.2s, transform 0.15s;
+    }
+    .nav-btn.primary {
+      background: linear-gradient(135deg, var(--cobalt), var(--cobalt-light));
+      border-color: transparent;
+    }
+    .nav-btn:hover { transform: translateY(-1px); }
+    .nav-btn:disabled { opacity: 0.35; cursor: not-allowed; transform: none; }
+
+    @media (max-width: 960px) {
+      .slide { padding: 76px 24px 80px; overflow-y: auto; justify-content: flex-start; }
+      .grid-2, .grid-3, .grid-4, .vs-row, .timeline { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-canvas">
+    <div class="bg-grid"></div>
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+  </div>
+
+  <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+
+  <header class="hud-top">
+    <div class="brand-pill">
+      <span class="pulse-dot"></span>
+      <span>BASETRACK APP · PRESA DE RELAVES</span>
+    </div>
+    <div class="hud-right">
+      <button class="hud-btn" id="autoplayBtn" onclick="toggleAutoplay()">▶ Auto</button>
+      <button class="hud-btn" onclick="toggleFullscreen()">⛶ Pantalla Completa</button>
+    </div>
+  </header>
+
+  <main class="deck" id="deck">
+    <!-- SLIDE 1: PORTADA -->
+    <section class="slide active">
+      <div class="eyebrow anim d1">Plataforma Industrial Web / PWA</div>
+      <h1 class="anim d2">BASETRACK APP</h1>
+      <p class="lead anim d3">
+        Monitoreo operacional en tiempo real, bitácora de guardia 8x8, geotecnia de presa de relaves, mantenimiento CMMS y almacén de EPP con código de barras.
+      </p>
+      <div class="grid-4 anim d4">
+        <div class="card">
+          <div class="stat-big">&lt; 20 ms</div>
+          <p>Sincronización en vivo vía WebSockets entre dispositivos</p>
+        </div>
+        <div class="card">
+          <div class="stat-big green">100%</div>
+          <p>Trazabilidad por usuario, DNI, guardia y bitácora de auditoría</p>
+        </div>
+        <div class="card">
+          <div class="stat-big amber">8x8</div>
+          <p>Control de 4 guardias (G1–G4) en turnos Día y Noche</p>
+        </div>
+        <div class="card">
+          <div class="stat-big">D.S. 024</div>
+          <p>Alineado al D.S. 024-2016-EM y estándar global GISTM</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 2: PROBLEMA VS SOLUCION -->
+    <section class="slide">
+      <div class="eyebrow anim d1">Propuesta de Valor</div>
+      <h2 class="anim d2">De planillas aisladas a control en tiempo real</h2>
+      <p class="lead anim d3">Eliminamos los puntos ciegos entre turnos, mantenimiento, seguridad y almacén.</p>
+      <div class="vs-row">
+        <div class="card vs-bad anim d4">
+          <div class="card-icon red">✕</div>
+          <h3>Operación Tradicional</h3>
+          <ul>
+            <li>Planillas en papel y fotos dispersas en chats sin historial estructurado.</li>
+            <li>Relevos de guardia 8x8 con riesgo de omitir fallas u OTs pendientes.</li>
+            <li>Equipos en falla arrancados sin pase técnico formal de mantenimiento.</li>
+            <li>Retiros de EPP sin registro cuando no hay almacenero en turno.</li>
+          </ul>
+        </div>
+        <div class="card vs-good anim d5">
+          <div class="card-icon green">✓</div>
+          <h3>Con BASETRACK APP</h3>
+          <ul>
+            <li>Única fuente de verdad accesible desde PC, tablet y celular (PWA).</li>
+            <li>Relevo digital 8x8 con cuadrilla, OTs activas, incidentes y doble conformidad.</li>
+            <li><strong>Bloqueo operacional LOTO</strong> hasta recibir Pase Operativo de Mantenimiento.</li>
+            <li><strong>Almacén EPP con cámara</strong>: escaneo de código de barras y Kardex automático.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 3: OPERACIONES DE PLANTA -->
+    <section class="slide">
+      <div class="eyebrow anim d1">Operaciones & Geotecnia</div>
+      <h2 class="anim d2">Control integral de Presa de Relaves</h2>
+      <div class="grid-3">
+        <div class="card anim d3">
+          <div class="card-icon">⚙</div>
+          <h3>Bombas (24 Equipos)</h3>
+          <p>Monitoreo de estaciones Sentina, Intermedia y Torre 5 con cierre de turno congelado y bloqueo automático por falla.</p>
+        </div>
+        <div class="card anim d4">
+          <div class="card-icon green">◎</div>
+          <h3>Ciclones (1ra y 2da Etapa)</h3>
+          <p><strong>1ra Estación:</strong> Óptimo ≤ 23.5%, Regular 23.5–25.5%.<br><strong>2da Estación (Muro):</strong> Estándar GISTM ≤ 18.0% -200M, curva de Tromp y Rs.</p>
+        </div>
+        <div class="card anim d5">
+          <div class="card-icon amber">≈</div>
+          <h3>Descarga & Diagrama P&ID</h3>
+          <p>Control de borde libre, piezómetros, espejo de agua, turbidez en Torre 5 y visor P&ID de 4 láminas Ultra-HD.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 4: RELEVO Y MANTENIMIENTO -->
+    <section class="slide">
+      <div class="eyebrow anim d1">Continuidad Operacional</div>
+      <h2 class="anim d2">Relevo 8x8 y Ciclo Cerrado CMMS</h2>
+      <div class="grid-2">
+        <div class="card anim d3">
+          <div class="card-icon">⇄</div>
+          <h3>Cambio de Guardia (G1–G4)</h3>
+          <ul>
+            <li>Sincronización automática de fecha operativa (UTC-5) y supervisores saliente/entrante.</li>
+            <li>Dotación de cuadrilla por puesto y canal radial.</li>
+            <li>Resumen de incidentes críticos pendientes y doble conformidad de entrega/recepción.</li>
+          </ul>
+        </div>
+        <div class="card anim d4">
+          <div class="card-icon amber">🔧</div>
+          <h3>Mantenimiento & Bloqueo LOTO</h3>
+          <ul>
+            <li>Flujo trazable: <code>PENDING</code> → <code>IN_PROGRESS</code> → <code>RESOLVED</code> → <code>CLOSED</code>.</li>
+            <li>Si una bomba pasa a <code>Falla</code>, se crea su OT automática y queda bloqueada.</li>
+            <li>Solo el rol <code>MAINTENANCE</code> emite el Pase Operativo de desbloqueo.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 5: INCIDENTES Y VEHICULOS -->
+    <section class="slide">
+      <div class="eyebrow anim d1">Seguridad & Cumplimiento</div>
+      <h2 class="anim d2">Incidentes con Doble Firma y Flota 4x4</h2>
+      <div class="grid-2">
+        <div class="card anim d3">
+          <div class="card-icon red">!</div>
+          <h3>Reporte de Incidentes & Hallazgos</h3>
+          <ul>
+            <li>Integrado en Bombas, Ciclones, Descarga y pestaña central de Incidentes.</li>
+            <li>Alertas <strong>Push instantáneas</strong> ante incidentes de severidad <code>CRITICA</code>.</li>
+            <li>Evidencia fotográfica <strong>Antes / Después</strong>, doble firma automática (reportante/resolutor) y bloqueo inmutable tras cierre.</li>
+          </ul>
+        </div>
+        <div class="card anim d4">
+          <div class="card-icon green">✓</div>
+          <h3>Checklist Camionetas 4x4</h3>
+          <ul>
+            <li>Inspección pre-uso de 26 puntos conforme al D.S. 024-2016-EM.</li>
+            <li>Padrón dinámico de unidades con estado <code>APTO</code>, <code>OBSERVADO</code> o <code>NO_APTO</code>.</li>
+            <li>Exportación oficial a PDF y Excel para auditorías SSO.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 6: ALMACEN EPP -->
+    <section class="slide">
+      <div class="eyebrow anim d1">Innovación en Campo</div>
+      <h2 class="anim d2">Almacén de EPP con Cámara y Código de Barras</h2>
+      <p class="lead anim d3">Control total de ingresos y salidas incluso sin personal permanente de almacén.</p>
+      <div class="grid-3">
+        <div class="card anim d4">
+          <div class="card-icon">📷</div>
+          <h3>Retiro con Cámara + Linterna</h3>
+          <p>El trabajador escanea el código de barras del EPP, elige la cantidad disponible y la salida se registra automáticamente a su nombre.</p>
+        </div>
+        <div class="card anim d5">
+          <div class="card-icon green">📦</div>
+          <h3>Stock Atómico e Ingresos</h3>
+          <p>Transacciones SQLite atómicas que impiden stock negativo, escaneo rápido para reposición y alertas push de stock mínimo.</p>
+        </div>
+        <div class="card anim d6">
+          <div class="card-icon amber">📄</div>
+          <h3>Kardex y PDF D.S. 024-2016-EM</h3>
+          <p>Historial inmutable filtrable por guardia y fecha, exportación a Excel y reporte PDF oficial con stock crítico y doble firma.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 7: ARQUITECTURA Y SEGURIDAD -->
+    <section class="slide">
+      <div class="eyebrow anim d1">Arquitectura & Ciberseguridad</div>
+      <h2 class="anim d2">Diseñada para Faena Minera y Nube</h2>
+      <div class="grid-3">
+        <div class="card anim d3">
+          <div class="card-icon">⚡</div>
+          <h3>PWA & Offline-First</h3>
+          <p>Angular 22 instalable sin tiendas de apps. Almacenamiento escalonado en <code>IndexedDB</code> y cola offline ante cortes de señal.</p>
+        </div>
+        <div class="card anim d4">
+          <div class="card-icon green">🛡</div>
+          <h3>RBAC & Sesiones en Vivo</h3>
+          <p>Roles (<code>ADMIN</code>, <code>SUPERVISOR</code>, <code>OPERATOR</code>, <code>MAINTENANCE</code>), permisos granulares y revocación remota de dispositivos.</p>
+        </div>
+        <div class="card anim d5">
+          <div class="card-icon amber">🗄</div>
+          <h3>Persistencia & Auditoría</h3>
+          <p>Node.js + Express + SQLite WAL con respaldos en caliente y bitácora completa de acciones por usuario, hora e IP.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 8: DEMO EN VIVO -->
+    <section class="slide">
+      <div class="eyebrow anim d1">Recorrido de Demostración</div>
+      <h2 class="anim d2">Ruta Sugerida de Demo en Vivo (5 min)</h2>
+      <div class="timeline">
+        <div class="step-box anim d2">
+          <div class="step-num">1</div>
+          <h3>Dashboard</h3>
+          <p>Mostrar turno activo (G1–G4), estado <code>En Vivo WS</code> y KPIs operacionales.</p>
+        </div>
+        <div class="step-box anim d3">
+          <div class="step-num">2</div>
+          <h3>Ciclones</h3>
+          <p>Comparar 1ra Estación (23.5%) vs 2da Estación (18.0% muro) y exportar PDF.</p>
+        </div>
+        <div class="step-box anim d4">
+          <div class="step-num">3</div>
+          <h3>Incidentes</h3>
+          <p>Mostrar flujo Pendiente → Resuelto con foto Antes/Después y doble firma.</p>
+        </div>
+        <div class="step-box anim d5">
+          <div class="step-num">4</div>
+          <h3>Almacén EPP</h3>
+          <p>Abrir escáner con cámara, validar stock y generar PDF D.S. 024-2016-EM.</p>
+        </div>
+        <div class="step-box anim d6">
+          <div class="step-num">5</div>
+          <h3>Auditoría</h3>
+          <p>Verificar en Bitácora cómo cada movimiento quedó trazado al instante.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="hud-bottom">
+    <div class="dots" id="dots"></div>
+    <div class="nav-controls">
+      <span class="slide-counter" id="counter">1 / 8</span>
+      <button class="nav-btn" id="prevBtn" onclick="prevSlide()">← Anterior</button>
+      <button class="nav-btn primary" id="nextBtn" onclick="nextSlide()">Siguiente →</button>
+    </div>
+  </footer>
+
+  <script>
+    const slides = Array.from(document.querySelectorAll('.slide'));
+    const dotsEl = document.getElementById('dots');
+    const counterEl = document.getElementById('counter');
+    const progressEl = document.getElementById('progressFill');
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const autoplayBtn = document.getElementById('autoplayBtn');
+
+    let current = 0;
+    let autoplayTimer = null;
+
+    slides.forEach((_, idx) => {
+      const dot = document.createElement('div');
+      dot.className = 'dot' + (idx === 0 ? ' active' : '');
+      dot.onclick = () => goTo(idx);
+      dotsEl.appendChild(dot);
+    });
+
+    function render() {
+      slides.forEach((s, idx) => {
+        s.classList.remove('active', 'prev');
+        if (idx === current) s.classList.add('active');
+        else if (idx < current) s.classList.add('prev');
+      });
+      Array.from(dotsEl.children).forEach((d, idx) => {
+        d.classList.toggle('active', idx === current);
+      });
+      counterEl.textContent = `${current + 1} / ${slides.length}`;
+      progressEl.style.width = `${((current + 1) / slides.length) * 100}%`;
+      prevBtn.disabled = current === 0;
+      nextBtn.disabled = current === slides.length - 1;
+    }
+
+    function nextSlide() {
+      if (current < slides.length - 1) {
+        current++;
+        render();
+      } else if (autoplayTimer) {
+        current = 0;
+        render();
+      }
+    }
+
+    function prevSlide() {
+      if (current > 0) {
+        current--;
+        render();
+      }
+    }
+
+    function goTo(idx) {
+      current = Math.max(0, Math.min(slides.length - 1, idx));
+      render();
+    }
+
+    function toggleAutoplay() {
+      if (autoplayTimer) {
+        clearInterval(autoplayTimer);
+        autoplayTimer = null;
+        autoplayBtn.textContent = '▶ Auto';
+      } else {
+        autoplayTimer = setInterval(nextSlide, 6500);
+        autoplayBtn.textContent = '⏸ Pausar';
+      }
+    }
+
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen?.();
+      } else {
+        document.exitFullscreen?.();
+      }
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') {
+        e.preventDefault();
+        nextSlide();
+      } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+        e.preventDefault();
+        prevSlide();
+      } else if (e.key.toLowerCase() === 'f') {
+        toggleFullscreen();
+      }
+    });
+
+    let touchStartX = 0;
+    document.addEventListener('touchstart', (e) => { touchStartX = e.changedTouches[0].screenX; });
+    document.addEventListener('touchend', (e) => {
+      const dx = e.changedTouches[0].screenX - touchStartX;
+      if (dx < -50) nextSlide();
+      else if (dx > 50) prevSlide();
+    });
+
+    render();
+  </script>
+</body>
+</html>

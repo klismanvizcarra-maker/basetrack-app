@@ -54,6 +54,10 @@ export const routes: Routes = [
         loadComponent: () => import('./features/incidents/incidents.component').then(m => m.IncidentsComponent)
       },
       {
+        path: 'epp-warehouse',
+        loadComponent: () => import('./features/epp-warehouse/epp-warehouse.component').then(m => m.EppWarehouseComponent)
+      },
+      {
         path: 'flowsheet',
         data: { permission: 'VIEW_FLOWSHEET' },
         loadComponent: () => import('./features/flowsheet/flowsheet.component').then(m => m.FlowsheetComponent)

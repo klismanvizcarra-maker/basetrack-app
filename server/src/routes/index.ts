@@ -63,18 +63,24 @@ import {
   sendTestNotification
 } from '../controllers/notification.controller.js';
 import { getFindings, createFinding, deleteFinding, updateFindingStatus } from '../controllers/findings.controller.js';
+import {
+  getEppItems,
+  getEppItemByBarcode,
+  createEppItem,
+  updateEppItem,
+  withdrawEpp,
+  restockEpp,
+  adjustEppStock,
+  getEppMovements
+} from '../controllers/epp.controller.js';
 import { authenticateToken, requireRoles, requirePermission } from '../middlewares/auth.middleware.js';
+import { getServerHealthMetrics } from '../utils/health.js';
 
 export const apiRouter = Router();
 
 // 1. Health check
-apiRouter.get('/health', (req, res) => {
-  res.json({
-    status: 'online',
-    timestamp: new Date().toISOString(),
-    service: 'BASETRACK Industrial Operations API',
-    database: 'SQLite (native node:sqlite) WAL mode'
-  });
+apiRouter.get('/health', (_req, res) => {
+  res.json(getServerHealthMetrics());
 });
 
 // 2. Auth Routes
@@ -201,4 +207,14 @@ apiRouter.get('/findings', authenticateToken, getFindings);
 apiRouter.post('/findings', authenticateToken, requirePermission('CAN_RECORD_DATA'), createFinding);
 apiRouter.patch('/findings/:id/status', authenticateToken, requirePermission('CAN_RECORD_DATA'), updateFindingStatus);
 apiRouter.delete('/findings/:id', authenticateToken, requirePermission('CAN_DELETE_RECORDS'), deleteFinding);
+
+// 15. Almacén de EPP (Autoservicio con Código de Barras, Ingresos y Kardex)
+apiRouter.get('/epp/items', authenticateToken, getEppItems);
+apiRouter.get('/epp/items/by-barcode/:barcode', authenticateToken, getEppItemByBarcode);
+apiRouter.post('/epp/items', authenticateToken, requireRoles('ADMIN', 'SUPERVISOR'), createEppItem);
+apiRouter.patch('/epp/items/:id', authenticateToken, requireRoles('ADMIN', 'SUPERVISOR'), updateEppItem);
+apiRouter.post('/epp/withdraw', authenticateToken, withdrawEpp);
+apiRouter.post('/epp/restock', authenticateToken, requireRoles('ADMIN', 'SUPERVISOR'), restockEpp);
+apiRouter.post('/epp/adjust', authenticateToken, requireRoles('ADMIN', 'SUPERVISOR'), adjustEppStock);
+apiRouter.get('/epp/movements', authenticateToken, getEppMovements);
 

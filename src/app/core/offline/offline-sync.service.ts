@@ -1,8 +1,22 @@
 import { Injectable, signal, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { IndexedDbService, SyncQueueItem } from '../storage/indexed-db.service';
+import { getRealtimeData, saveRealtimeData } from '../storage/local-store.util';
 import { firstValueFrom } from 'rxjs';
 import { siteToday } from '../../shared/utils/site-date.util';
+
+export interface FailedSyncItem {
+  id: string;
+  endpoint: string;
+  method: 'POST' | 'PATCH' | 'PUT' | 'DELETE';
+  body: unknown;
+  entityName: string;
+  timestamp: string;
+  failedAt: string;
+  reason: string;
+}
+
+const FAILED_QUEUE_STORAGE_KEY = 'basetrack_offline_failed';
 
 @Injectable({
   providedIn: 'root'
@@ -16,6 +30,7 @@ export class OfflineSyncService {
   public lastSyncTime = signal<string | null>(null);
   public isSyncing = signal<boolean>(false);
   public queueItems = signal<SyncQueueItem[]>([]);
+  public failedItems = signal<FailedSyncItem[]>(getRealtimeData<FailedSyncItem[]>(FAILED_QUEUE_STORAGE_KEY, []));
   public showSyncModal = signal<boolean>(false);
 
   constructor() {
@@ -41,10 +56,14 @@ export class OfflineSyncService {
       const now = Date.now();
       for (const item of items) {
         const itemAge = now - new Date(item.timestamp).getTime();
-        // Discard stale items older than 24 hours or retried >= 3 times
+        // Discard stale items older than 24 hours or retried >= 3 times, preserving visibility
         if (itemAge > 24 * 60 * 60 * 1000 || (item.retryCount && item.retryCount >= 3)) {
+          this.recordFailedItem(
+            item,
+            itemAge > 24 * 60 * 60 * 1000 ? 'Expirado (> 24h sin conexión)' : 'Máximo de reintentos alcanzado (3/3)'
+          );
           await this.idb.removeFromQueue(item.id);
-          console.log(`[OfflineSync] Purgado ítem obsoleto de la cola: ${item.entityName}`);
+          console.log(`[OfflineSync] Movido a fallidos ítem obsoleto: ${item.entityName}`);
         }
       }
     } catch (e) {
@@ -126,9 +145,11 @@ export class OfflineSyncService {
         console.error(`[OfflineSync] Error sincronizando ${item.entityName}:`, err);
         const status = err?.status;
         
-        // Si es un error 4xx no recuperable, o error de servidor con 2 reintentos, o superó 3 reintentos, descartar limpiamente
+        // Si es un error 4xx no recuperable, o error de servidor con 2 reintentos, o superó 3 reintentos, registrar y sacar de cola
         if ((status >= 400 && status < 500 && status !== 408) || (status >= 500 && item.retryCount >= 2) || item.retryCount >= 3) {
-          console.warn(`[OfflineSync] Descartando acción no recuperable (status ${status}, retries: ${item.retryCount}): ${item.entityName}`);
+          const reason = err?.error?.error?.message || err?.error?.message || `Error HTTP ${status || 'de servidor'} (reintentos: ${item.retryCount || 0})`;
+          this.recordFailedItem(item, reason);
+          console.warn(`[OfflineSync] Movido a fallidos (status ${status}, retries: ${item.retryCount}): ${item.entityName}`);
           await this.idb.removeFromQueue(item.id);
         } else {
           await this.idb.incrementRetry(item.id);
@@ -159,6 +180,40 @@ export class OfflineSyncService {
 
   closeSyncDrawer(): void {
     this.showSyncModal.set(false);
+  }
+
+  private recordFailedItem(item: SyncQueueItem, reason: string): void {
+    const entry: FailedSyncItem = {
+      id: item.id,
+      endpoint: item.endpoint,
+      method: item.method,
+      body: item.body,
+      entityName: item.entityName,
+      timestamp: item.timestamp,
+      failedAt: new Date().toISOString(),
+      reason
+    };
+    const next = [entry, ...this.failedItems().filter((f) => f.id !== item.id)].slice(0, 25);
+    this.failedItems.set(next);
+    saveRealtimeData(FAILED_QUEUE_STORAGE_KEY, next, { skipBroadcast: true });
+  }
+
+  async retryFailedItem(id: string): Promise<void> {
+    const found = this.failedItems().find((f) => f.id === id);
+    if (!found) return;
+    this.dismissFailedItem(id);
+    await this.queueAction(found.endpoint, found.method, found.body, found.entityName);
+  }
+
+  dismissFailedItem(id: string): void {
+    const next = this.failedItems().filter((f) => f.id !== id);
+    this.failedItems.set(next);
+    saveRealtimeData(FAILED_QUEUE_STORAGE_KEY, next, { skipBroadcast: true });
+  }
+
+  clearFailedItems(): void {
+    this.failedItems.set([]);
+    saveRealtimeData(FAILED_QUEUE_STORAGE_KEY, [], { skipBroadcast: true });
   }
 
   // Métodos de almacenamiento en caché para datos de módulos

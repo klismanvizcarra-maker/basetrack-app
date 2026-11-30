@@ -1,0 +1,23 @@
+{
+  "task_id": "TASK-150",
+  "summary": "Corregir proporción visual y curva monotónica de Tromp en Ciclones",
+  "source_agent": "frontend-agent",
+  "target_agent": "qa-security-agent",
+  "timestamp": "2026-11-29T05:10:55Z",
+  "iteration": 1,
+  "deliverables": [
+    { "type": "file", "path": ".agents/.task_lock/pid" },
+    { "type": "file", "path": ".agents/reviews/qa_TASK-149.md" },
+    { "type": "file", "path": ".agents/reviews/qa_TASK-150.md" },
+    { "type": "file", "path": "GLOBAL_STATE.md" },
+    { "type": "file", "path": "public/version.json" },
+    { "type": "file", "path": "src/app/core/constants/build-info.ts" },
+    { "type": "file", "path": "src/app/features/cyclones/cyclones.component.ts" },
+    { "type": "file", "path": "src/app/features/reports/cyclone-report-pdf.component.ts" },
+    { "type": "file", "path": "src/app/shared/utils/cyclone-metallurgy.util.spec.ts" },
+    { "type": "file", "path": "src/app/shared/utils/cyclone-metallurgy.util.ts" }
+  ],
+  "verification_commands": [
+    "npm run verify"
+  ]
+}

@@ -4,6 +4,8 @@ import { Observable, tap, catchError, of } from 'rxjs';
 import { getApiBaseUrl } from '../constants/api.config';
 import { getRealtimeData, saveRealtimeData } from '../storage/local-store.util';
 import { CloudSyncService } from './cloud-sync.service';
+import { OfflineSyncService } from '../offline/offline-sync.service';
+import { isNetworkError } from '../../shared/utils/http-error.util';
 
 export interface VehicleInfo {
   id?: string;
@@ -193,6 +195,7 @@ export const SAMPLE_INITIAL_CHECKLISTS: Record<string, VehicleChecklist[]> = {
 export class VehicleChecklistService {
   private http = inject(HttpClient);
   private cloudSync = inject(CloudSyncService);
+  private offlineSync = inject(OfflineSyncService);
 
   private get apiUrl(): string {
     return `${getApiBaseUrl()}/vehicles`;
@@ -398,6 +401,11 @@ export class VehicleChecklistService {
           observer.complete();
         },
         error: (err) => {
+          if (isNetworkError(err)) {
+            this.offlineSync
+              .queueAction(`${this.apiUrl}/checklists`, 'POST', payload, `Checklist 4x4 (${targetPlate})`)
+              .catch(() => {});
+          }
           console.warn('[VehicleChecklistService] Guardado en modo local contingencia:', err);
           observer.next({ success: true, id: newId });
           observer.complete();

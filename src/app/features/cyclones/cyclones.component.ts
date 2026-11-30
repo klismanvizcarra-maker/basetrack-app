@@ -214,7 +214,7 @@ export interface GeneralAverages {
               <span class="kpi-label">PROMEDIO UF MALLA -200</span>
               <div class="kpi-val-row">
                 <span class="kpi-val cyan-val">{{ generalAverages.mesh200_uf | number:'1.2-2' }}%</span>
-                <span class="kpi-target-badge">Objetivo GISTM: ≤ 18%</span>
+                <span class="kpi-target-badge">{{ isFirstStage ? 'Objetivo 1ra Etapa: ≤ 23.5%' : 'Objetivo GISTM: ≤ 18%' }}</span>
               </div>
             </div>
           </div>
@@ -434,10 +434,12 @@ export interface GeneralAverages {
               </span>
               <div>
                 <div class="geotech-tag-row">
-                  <span class="norma-pill">GISTM / D.S. 024-2016-EM</span>
+                  <span class="norma-pill">{{ isFirstStage ? '1RA ETAPA CLASIFICACIÓN' : 'GISTM / D.S. 024-2016-EM' }}</span>
                   <span class="station-pill">{{ selectedStation }}</span>
                 </div>
-                <h3 class="geotech-title">Evaluación de Finos -200 Malla para Recrecimiento de Dique</h3>
+                <h3 class="geotech-title">
+                  {{ isFirstStage ? 'Evaluación de Finos -200 Malla — 1ra Etapa de Clasificación' : 'Evaluación de Finos -200 Malla para Recrecimiento de Dique' }}
+                </h3>
               </div>
             </div>
             <div class="geotech-status-badge" [ngClass]="sandClassification.badgeClass">
@@ -458,7 +460,7 @@ export interface GeneralAverages {
               <span class="gkpi-val" [style.color]="sandClassification.color">
                 {{ generalAverages.mesh200_uf | number:'1.2-2' }}%
               </span>
-              <span class="gkpi-sub">Límite Máx: 18.00%</span>
+              <span class="gkpi-sub">Límite Máx: {{ sandLimitMax | number:'1.2-2' }}%</span>
             </div>
 
             <div class="gkpi-card">
@@ -494,13 +496,17 @@ export interface GeneralAverages {
           <div class="chart-header">
             <div>
               <h4 class="chart-title">Tendencia Temporal de Finos (% Malla -200 en Arenas Underflow)</h4>
-              <p class="chart-sub">Comportamiento a lo largo de las horas de guardia con banda regulatoria GISTM a 18%</p>
+              <p class="chart-sub">
+                {{ isFirstStage
+                  ? 'Comportamiento en 1ra etapa de clasificación (Óptimo ≤ 23.5%, Regular 23.5–25.5%, Crítico > 25.5%)'
+                  : 'Comportamiento a lo largo de las horas de guardia con banda regulatoria GISTM a 18%' }}
+              </p>
             </div>
             <div class="chart-legend">
               <span class="legend-item"><span class="legend-dot green"></span> Arenas UF</span>
-              <span class="legend-item"><span class="legend-line red-dash"></span> Límite D.S. 024 (18%)</span>
-              <span class="legend-item"><span class="legend-band amber"></span> Alerta (18-20%)</span>
-              <span class="legend-item"><span class="legend-band red"></span> Crítico (>20%)</span>
+              <span class="legend-item"><span class="legend-line red-dash"></span> {{ isFirstStage ? 'Límite Óptimo (23.5%)' : 'Límite D.S. 024 (18%)' }}</span>
+              <span class="legend-item"><span class="legend-band amber"></span> {{ isFirstStage ? 'Regular (23.5-25.5%)' : 'Alerta (18-20%)' }}</span>
+              <span class="legend-item"><span class="legend-band red"></span> {{ isFirstStage ? 'Crítico (>25.5%)' : 'Crítico (>20%)' }}</span>
             </div>
           </div>
 
@@ -521,20 +527,22 @@ export interface GeneralAverages {
               <line x1="70" y1="48" x2="720" y2="48" stroke="var(--border-subtle)" stroke-width="1" stroke-dasharray="3,3" />
               <text x="62" y="52" fill="var(--text-muted)" font-size="10" text-anchor="end">25%</text>
 
-              <!-- Critical Area (>20%) -->
-              <rect x="70" y="20" width="650" height="56.7" fill="rgba(239, 68, 68, 0.08)" />
+              <!-- Critical Area (>crit) -->
+              <rect x="70" y="20" width="650" [attr.height]="trendCritHeight" fill="rgba(239, 68, 68, 0.08)" />
 
-              <!-- Warning Area (18% - 20%) -->
-              <rect x="70" y="76.7" width="650" height="11.3" fill="rgba(245, 158, 11, 0.12)" />
+              <!-- Warning Area (max - crit) -->
+              <rect x="70" [attr.y]="trendCritY" width="650" [attr.height]="trendWarnHeight" fill="rgba(245, 158, 11, 0.12)" />
 
-              <!-- 20% Line -->
-              <line x1="70" y1="76.7" x2="720" y2="76.7" stroke="rgba(245, 158, 11, 0.4)" stroke-width="1" stroke-dasharray="2,2" />
-              <text x="62" y="80" fill="#f59e0b" font-size="10" font-weight="700" text-anchor="end">20%</text>
+              <!-- Crit Line -->
+              <line x1="70" [attr.y1]="trendCritY" x2="720" [attr.y2]="trendCritY" stroke="rgba(245, 158, 11, 0.4)" stroke-width="1" stroke-dasharray="2,2" />
+              <text x="62" [attr.y]="trendCritY + 3" fill="#f59e0b" font-size="10" font-weight="700" text-anchor="end">{{ sandLimitCrit }}%</text>
 
-              <!-- 18% Regulatory Limit Line -->
-              <line x1="70" y1="88" x2="720" y2="88" stroke="#ef4444" stroke-width="2" stroke-dasharray="5,4" />
-              <text x="62" y="91" fill="#ef4444" font-size="11" font-weight="800" text-anchor="end">18%</text>
-              <text x="715" y="83" fill="#ef4444" font-size="10" font-weight="800" text-anchor="end">LÍMITE MÁX. GISTM / DS-024 (18.0%)</text>
+              <!-- Optimal Max Limit Line -->
+              <line x1="70" [attr.y1]="trendMaxY" x2="720" [attr.y2]="trendMaxY" stroke="#ef4444" stroke-width="2" stroke-dasharray="5,4" />
+              <text x="62" [attr.y]="trendMaxY + 3" fill="#ef4444" font-size="11" font-weight="800" text-anchor="end">{{ sandLimitMax }}%</text>
+              <text x="715" [attr.y]="trendMaxY - 5" fill="#ef4444" font-size="10" font-weight="800" text-anchor="end">
+                {{ isFirstStage ? 'LÍMITE ÓPTIMO 1RA ETAPA (23.5%)' : 'LÍMITE MÁX. GISTM / DS-024 (18.0%)' }}
+              </text>
 
               <!-- 10% Line -->
               <line x1="70" y1="133.3" x2="720" y2="133.3" stroke="var(--border-subtle)" stroke-width="1" stroke-dasharray="3,3" />
@@ -597,7 +605,7 @@ export interface GeneralAverages {
           </div>
 
           <div class="svg-container">
-            <svg viewBox="0 0 650 220" class="responsive-svg" preserveAspectRatio="xMidYMid meet">
+            <svg viewBox="0 0 760 220" class="responsive-svg" preserveAspectRatio="xMidYMid meet">
               <defs>
                 <linearGradient id="trompGradient" x1="0" y1="0" x2="0" y2="1">
                   <stop offset="0%" stop-color="#0284c7" stop-opacity="0.25" />
@@ -606,21 +614,21 @@ export interface GeneralAverages {
               </defs>
 
               <!-- Grid Horizontal Lines (0%, 25%, 50%, 75%, 100%) -->
-              <line x1="60" y1="20" x2="610" y2="20" stroke="var(--border-subtle)" stroke-width="1" stroke-dasharray="3,3" />
+              <line x1="60" y1="20" x2="710" y2="20" stroke="var(--border-subtle)" stroke-width="1" stroke-dasharray="3,3" />
               <text x="52" y="24" fill="var(--text-muted)" font-size="10" text-anchor="end">100%</text>
 
-              <line x1="60" y1="61.25" x2="610" y2="61.25" stroke="var(--border-subtle)" stroke-width="1" stroke-dasharray="3,3" />
+              <line x1="60" y1="61.25" x2="710" y2="61.25" stroke="var(--border-subtle)" stroke-width="1" stroke-dasharray="3,3" />
               <text x="52" y="65" fill="var(--text-muted)" font-size="10" text-anchor="end">75%</text>
 
               <!-- 50% Cut size d50 line -->
-              <line x1="60" y1="102.5" x2="610" y2="102.5" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="4,3" />
+              <line x1="60" y1="102.5" x2="710" y2="102.5" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="4,3" />
               <text x="52" y="106" fill="#f59e0b" font-size="10" font-weight="700" text-anchor="end">50%</text>
-              <text x="605" y="96" fill="#f59e0b" font-size="10" font-weight="700" text-anchor="end">d50 = {{ trompData.d50 }} µm</text>
+              <text x="705" y="96" fill="#f59e0b" font-size="10" font-weight="700" text-anchor="end">d50 = {{ trompData.d50 }} µm</text>
 
-              <line x1="60" y1="143.75" x2="610" y2="143.75" stroke="var(--border-subtle)" stroke-width="1" stroke-dasharray="3,3" />
+              <line x1="60" y1="143.75" x2="710" y2="143.75" stroke="var(--border-subtle)" stroke-width="1" stroke-dasharray="3,3" />
               <text x="52" y="147" fill="var(--text-muted)" font-size="10" text-anchor="end">25%</text>
 
-              <line x1="60" y1="185" x2="610" y2="185" stroke="var(--border-subtle)" stroke-width="1.5" />
+              <line x1="60" y1="185" x2="710" y2="185" stroke="var(--border-subtle)" stroke-width="1.5" />
               <text x="52" y="189" fill="var(--text-muted)" font-size="10" text-anchor="end">0%</text>
 
               <!-- Tromp Polyline -->
@@ -2507,8 +2515,11 @@ export interface GeneralAverages {
 
       .responsive-svg {
         width: 100%;
+        max-width: 960px;
+        max-height: 260px;
         min-width: 600px;
         height: auto;
+        margin: 0 auto;
         display: block;
       }
     }
@@ -2824,8 +2835,36 @@ export class CyclonesComponent implements OnInit, OnDestroy {
     };
   }
 
+  get isFirstStage(): boolean {
+    return String(this.selectedStation || '').includes('1RA');
+  }
+
+  get sandLimitMax(): number {
+    return this.isFirstStage ? 23.5 : 18.0;
+  }
+
+  get sandLimitCrit(): number {
+    return this.isFirstStage ? 25.5 : 20.0;
+  }
+
+  get trendMaxY(): number {
+    return Number((190 - (this.sandLimitMax / 30) * 170).toFixed(1));
+  }
+
+  get trendCritY(): number {
+    return Number((190 - (this.sandLimitCrit / 30) * 170).toFixed(1));
+  }
+
+  get trendCritHeight(): number {
+    return Number(Math.max(0, this.trendCritY - 20).toFixed(1));
+  }
+
+  get trendWarnHeight(): number {
+    return Number(Math.max(0, this.trendMaxY - this.trendCritY).toFixed(1));
+  }
+
   get sandClassification(): SandClassification {
-    return classifyDamSandAptitude(this.generalAverages.mesh200_uf);
+    return classifyDamSandAptitude(this.generalAverages.mesh200_uf, this.isFirstStage ? '1RA' : '2DA');
   }
 
   get solidsRecoveryPct(): number {
@@ -2847,7 +2886,7 @@ export class CyclonesComponent implements OnInit, OnDestroy {
 
   get safetyMargin(): number {
     const val = Number(this.generalAverages.mesh200_uf || 0);
-    return val > 0 ? Number((18.0 - val).toFixed(2)) : 0;
+    return val > 0 ? Number((this.sandLimitMax - val).toFixed(2)) : 0;
   }
 
   get trendPoints(): Array<{
@@ -2887,9 +2926,9 @@ export class CyclonesComponent implements OnInit, OnDestroy {
         battery: s.battery_tag,
         ufMesh200: val,
         ufSolids: Number(s.solids_uf || 0),
-        isApto: val <= 18.0,
-        isWarn: val > 18.0 && val <= 20.0,
-        isCrit: val > 20.0
+        isApto: val <= this.sandLimitMax,
+        isWarn: val > this.sandLimitMax && val <= this.sandLimitCrit,
+        isCrit: val > this.sandLimitCrit
       };
     });
   }
@@ -2912,7 +2951,7 @@ export class CyclonesComponent implements OnInit, OnDestroy {
     const pts = this.trompData.points;
     if (!pts || pts.length === 0) return '';
 
-    const width = 600;
+    const width = 750;
     const paddingX = 60;
     const availWidth = width - paddingX - 40;
     const minY = 20;
@@ -2930,7 +2969,7 @@ export class CyclonesComponent implements OnInit, OnDestroy {
     const pts = this.trompData.points;
     if (!pts || pts.length === 0) return [];
 
-    const width = 600;
+    const width = 750;
     const paddingX = 60;
     const availWidth = width - paddingX - 40;
     const minY = 20;

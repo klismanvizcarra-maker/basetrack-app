@@ -8,6 +8,7 @@ import { LayoutService } from '../../core/layout/layout.service';
 import { PwaService } from '../../core/pwa/pwa.service';
 import { ThemeService } from '../../core/theme/theme.service';
 import { FindingsService } from '../../core/services/findings.service';
+import { EppWarehouseService } from '../../core/services/epp-warehouse.service';
 
 @Component({
   selector: 'app-sidebar',
@@ -154,6 +155,20 @@ import { FindingsService } from '../../core/services/findings.service';
               </span>
               <span class="nav-label">Reporte de Incidentes</span>
               <span class="nav-badge-count" *ngIf="pendingIncidentsCount() > 0">{{ pendingIncidentsCount() }}</span>
+            </a>
+          </li>
+
+          <li class="nav-item">
+            <a routerLink="/epp-warehouse" routerLinkActive="active" class="nav-link" (click)="onNavClick()">
+              <span class="nav-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+                  <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+                  <line x1="12" y1="22.08" x2="12" y2="12"></line>
+                </svg>
+              </span>
+              <span class="nav-label">Almacén EPP</span>
+              <span class="nav-badge-count" *ngIf="eppCriticalCount() > 0">{{ eppCriticalCount() }}</span>
             </a>
           </li>
 
@@ -825,6 +840,7 @@ export class SidebarComponent implements OnInit {
   pwa = inject(PwaService);
   themeService = inject(ThemeService);
   private findingsService = inject(FindingsService);
+  private eppService = inject(EppWarehouseService);
 
   pendingIncidentsCount = computed(() =>
     this.findingsService
@@ -832,9 +848,12 @@ export class SidebarComponent implements OnInit {
       .filter((i) => (i.status || 'PENDIENTE') === 'PENDIENTE').length
   );
 
+  eppCriticalCount = this.eppService.criticalAlertCount;
+
   ngOnInit(): void {
     if (this.authService.isAuthenticated()) {
       this.findingsService.loadAllIncidents();
+      this.eppService.loadItems().catch(() => {});
     }
   }
 
