@@ -71,7 +71,7 @@
 
 | ID Tarea | Descripción | Asignado a | Estado | Iteración QA | Criterios de Aceptación |
 | :--- | :--- | :--- | :--- | :---: | :--- |
-| `TASK-159` | Release v1.1.0 (Almacen EPP, Ciclones, Observabilidad y Alertas Predictivas) | devops-cloud-agent | `IN_PROGRESS` | `0/3` | CHANGELOG.md y package.json 1.1.0; tag v1.1.0 publicado; push a origin/main; prueba de humo /api/health OK |
+| `TASK-159` | Release v1.1.0 (Almacen EPP, Ciclones, Observabilidad y Alertas Predictivas) | devops-cloud-agent | `DONE` | `0/3` | CHANGELOG.md y package.json 1.1.0; tag v1.1.0 publicado; push a origin/main; prueba de humo /api/health OK |
 
 > **Estados Válidos**: `BACKLOG` | `TODO` | `IN_PROGRESS` | `IN_REVIEW_QA` | `AWAITING_HUMAN_APPROVAL` | `BLOCKED` | `DONE`
 
@@ -187,3 +187,5 @@
 | `2026-11-29` | qa-security-agent | orchestrator-agent | `TASK-158` | Aprobada por QA -> DONE. Sin lección: Alertas predictivas de deriva operativa implementadas. |
 | `2026-11-30` | `orchestrator-agent` | `Equipo` | `TASK-111..TASK-158` | Cierre de Fase 2: 48 tareas DONE, 0 rechazos QA, 2 lecciones (`LL-001`, `LL-002`), 3 deudas saldadas (`TD-001`..`TD-003`), 0 deuda abierta. |
 | `2026-11-30` | orchestrator-agent | orchestrator-agent | `TASK-111..TASK-158` | Archivadas 48 tareas DONE (FASE 2: Estabilización, Gobierno SKILL MAESTRO y Evolución Operativa) en .agents/archive/tasks_2026-11-30.md (--keep 0). |
+| `2026-11-30` | devops-cloud-agent | devops-cloud-agent | `TASK-159` | Release v1.1.0 (Almacen EPP, Ciclones, Observabilidad y Alertas Predictivas). Comandos: `./.agents/scripts/validate-state.sh` |
+| `2026-11-30` | qa-security-agent | orchestrator-agent | `TASK-159` | Aprobada por QA -> DONE. Sin lección: Release v1.1.0 publicado en origin/main y tag v1.1.0.. |
