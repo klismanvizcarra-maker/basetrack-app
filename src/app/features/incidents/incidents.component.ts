@@ -34,8 +34,8 @@ import { ToastService } from '../../core/services/toast.service';
             <span>Exportar Excel (CSV)</span>
           </button>
 
-          <button type="button" class="btn-refresh" (click)="isPdfModalOpen.set(true)" [disabled]="filteredIncidents().length === 0">
-            <span>Exportar PDF</span>
+          <button type="button" class="btn-refresh" (click)="openSelectedPdf()" [disabled]="filteredIncidents().length === 0 && selectedCount() === 0">
+            <span>{{ selectedCount() > 0 ? 'Exportar PDF (' + selectedCount() + ')' : 'Exportar PDF' }}</span>
           </button>
 
           <button type="button" class="btn-refresh" (click)="refresh()">
@@ -232,11 +232,46 @@ import { ToastService } from '../../core/services/toast.service';
 
       <!-- Incidents List -->
       @if (filteredIncidents().length > 0) {
+        <div class="selection-bar">
+          <label class="selection-toggle">
+            <input
+              type="checkbox"
+              [checked]="allVisibleSelected()"
+              (change)="toggleSelectAllVisible()"
+            />
+            <span>Seleccionar todos visibles ({{ filteredIncidents().length }})</span>
+          </label>
+
+          <div class="selection-bar-actions">
+            @if (selectedCount() > 0) {
+              <span class="selection-count">{{ selectedCount() }} {{ selectedCount() === 1 ? 'evento seleccionado' : 'eventos seleccionados' }}</span>
+              <button type="button" class="btn-selection-pdf" (click)="openSelectedPdf()">
+                Ver Reporte + Absolución ({{ selectedCount() }})
+              </button>
+              <button type="button" class="btn-clear-selection" (click)="clearSelection()">Limpiar selección</button>
+            } @else {
+              <span class="selection-hint">Marca uno o varios eventos para verlos juntos en un solo PDF, o usa "Ver / PDF" en cada tarjeta.</span>
+            }
+          </div>
+        </div>
+
         <div class="incidents-list">
           @for (item of filteredIncidents(); track item.id) {
-            <article class="incident-card" [attr.data-sev]="item.severity || 'MEDIA'" [class.is-resolved]="(item.status || 'PENDIENTE') === 'RESUELTO'">
+            <article
+              class="incident-card"
+              [attr.data-sev]="item.severity || 'MEDIA'"
+              [class.is-resolved]="(item.status || 'PENDIENTE') === 'RESUELTO'"
+              [class.is-selected]="isSelected(item)"
+            >
               <div class="incident-main">
                 <div class="incident-badges">
+                  <label class="event-select-check" title="Seleccionar evento para reporte PDF">
+                    <input
+                      type="checkbox"
+                      [checked]="isSelected(item)"
+                      (change)="toggleSelection(item)"
+                    />
+                  </label>
                   <span class="status-pill" [attr.data-status]="item.status || 'PENDIENTE'">
                     {{ (item.status || 'PENDIENTE') === 'RESUELTO' ? 'RESUELTO' : 'PENDIENTE' }}
                   </span>
@@ -340,6 +375,10 @@ import { ToastService } from '../../core/services/toast.service';
                 }
 
                 <div class="incident-actions">
+                  <button type="button" class="btn-event-pdf" (click)="openSinglePdf(item)" title="Ver reporte completo y absolución en PDF">
+                    Ver / PDF
+                  </button>
+
                   @if (permissions.canRecordData()) {
                     @if ((item.status || 'PENDIENTE') === 'PENDIENTE') {
                       <button type="button" class="btn-resolve" (click)="startResolve(item)">
@@ -379,9 +418,9 @@ import { ToastService } from '../../core/services/toast.service';
 
       <app-incidents-report-pdf
         [isOpen]="isPdfModalOpen()"
-        [incidents]="filteredIncidents()"
-        [filterSummary]="activeFilterSummary()"
-        (close)="isPdfModalOpen.set(false)">
+        [incidents]="pdfIncidents()"
+        [filterSummary]="pdfScopeSummary()"
+        (close)="closePdfModal()">
       </app-incidents-report-pdf>
     </div>
   `,
@@ -755,6 +794,86 @@ import { ToastService } from '../../core/services/toast.service';
       font-size: 0.82rem;
     }
 
+    .selection-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      padding: 0.65rem 0.9rem;
+      border-radius: 10px;
+      background: var(--bg-card, #ffffff);
+      border: 1px solid var(--border-color, #e2e8f0);
+    }
+
+    .selection-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--text-primary, #0f172a);
+      cursor: pointer;
+    }
+
+    .selection-toggle input,
+    .event-select-check input {
+      width: 16px;
+      height: 16px;
+      accent-color: #031795;
+      cursor: pointer;
+    }
+
+    .selection-bar-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      flex-wrap: wrap;
+    }
+
+    .selection-hint {
+      font-size: 0.78rem;
+      color: var(--text-secondary, #64748b);
+    }
+
+    .selection-count {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #031795;
+      background: #eff6ff;
+      padding: 0.25rem 0.6rem;
+      border-radius: 999px;
+    }
+
+    .btn-selection-pdf {
+      border: none;
+      background: #031795;
+      color: #ffffff;
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 0.42rem 0.8rem;
+      border-radius: 7px;
+      cursor: pointer;
+    }
+
+    .btn-clear-selection {
+      border: 1px solid var(--border-color, #cbd5e1);
+      background: transparent;
+      color: var(--text-secondary, #475569);
+      font-size: 0.76rem;
+      font-weight: 600;
+      padding: 0.38rem 0.7rem;
+      border-radius: 7px;
+      cursor: pointer;
+    }
+
+    .event-select-check {
+      display: inline-flex;
+      align-items: center;
+      margin-right: 0.15rem;
+      cursor: pointer;
+    }
+
     .incidents-list {
       display: flex;
       flex-direction: column;
@@ -778,6 +897,10 @@ import { ToastService } from '../../core/services/toast.service';
     .incident-card[data-sev="ALTA"] { border-left-color: #ea580c; }
     .incident-card[data-sev="CRITICA"] { border-left-color: #dc2626; }
     .incident-card.is-resolved { opacity: 0.92; background: var(--bg-card-subtle, #fafcff); }
+    .incident-card.is-selected {
+      border-color: #031795;
+      box-shadow: 0 0 0 2px rgba(3, 23, 149, 0.14);
+    }
 
     .incident-main {
       flex: 1;
@@ -1006,6 +1129,17 @@ import { ToastService } from '../../core/services/toast.service';
       gap: 0.45rem;
     }
 
+    .btn-event-pdf {
+      padding: 0.42rem 0.72rem;
+      border-radius: 7px;
+      border: 1px solid #031795;
+      background: #eff6ff;
+      color: #031795;
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
     .btn-resolve {
       padding: 0.42rem 0.75rem;
       border-radius: 7px;
@@ -1096,6 +1230,8 @@ export class IncidentsComponent implements OnInit {
 
   showComposer = signal(false);
   isPdfModalOpen = signal(false);
+  selectedIds = signal<Set<string>>(new Set());
+  focusedPdfIncident = signal<OperationalFinding | null>(null);
   statusFilter = signal<'ALL' | 'PENDIENTE' | 'RESUELTO'>('ALL');
   moduleFilter = signal<string>('ALL');
   severityFilter = signal<string>('ALL');
@@ -1185,6 +1321,81 @@ export class IncidentsComponent implements OnInit {
     if (this.shiftFilter() !== 'ALL') parts.push(`Guardia: ${this.shiftFilter()}`);
     if (this.dateFrom() || this.dateTo()) parts.push(`Fechas: ${this.dateFrom() || '...'} a ${this.dateTo() || '...'}`);
     return parts.length > 0 ? parts.join(' | ') : 'Todos los incidentes';
+  }
+
+  selectedCount = computed(() => this.selectedIds().size);
+
+  allVisibleSelected = computed(() => {
+    const visible = this.filteredIncidents();
+    if (visible.length === 0) return false;
+    const selected = this.selectedIds();
+    return visible.every((item) => selected.has(String(item.id)));
+  });
+
+  pdfIncidents = computed<OperationalFinding[]>(() => {
+    const single = this.focusedPdfIncident();
+    if (single) return [single];
+    const selected = this.selectedIds();
+    if (selected.size > 0) {
+      return this.incidents().filter((item) => selected.has(String(item.id)));
+    }
+    return this.filteredIncidents();
+  });
+
+  pdfScopeSummary = computed(() => {
+    const single = this.focusedPdfIncident();
+    if (single) {
+      return `${this.formatModule(single.module)} • ${single.report_date}`;
+    }
+    if (this.selectedCount() > 0) {
+      return `${this.selectedCount()} eventos seleccionados`;
+    }
+    return this.activeFilterSummary();
+  });
+
+  isSelected(item: OperationalFinding): boolean {
+    return this.selectedIds().has(String(item.id));
+  }
+
+  toggleSelection(item: OperationalFinding): void {
+    const id = String(item.id);
+    const next = new Set(this.selectedIds());
+    if (next.has(id)) {
+      next.delete(id);
+    } else {
+      next.add(id);
+    }
+    this.selectedIds.set(next);
+  }
+
+  toggleSelectAllVisible(): void {
+    const visible = this.filteredIncidents();
+    const next = new Set(this.selectedIds());
+    if (this.allVisibleSelected()) {
+      visible.forEach((item) => next.delete(String(item.id)));
+    } else {
+      visible.forEach((item) => next.add(String(item.id)));
+    }
+    this.selectedIds.set(next);
+  }
+
+  clearSelection(): void {
+    this.selectedIds.set(new Set());
+  }
+
+  openSinglePdf(item: OperationalFinding): void {
+    this.focusedPdfIncident.set(item);
+    this.isPdfModalOpen.set(true);
+  }
+
+  openSelectedPdf(): void {
+    this.focusedPdfIncident.set(null);
+    this.isPdfModalOpen.set(true);
+  }
+
+  closePdfModal(): void {
+    this.isPdfModalOpen.set(false);
+    this.focusedPdfIncident.set(null);
   }
 
   exportCsv(): void {

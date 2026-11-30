@@ -62,6 +62,17 @@ export class AdminUsersTabComponent {
   selectedUserForReset: UserItem | null = null;
   resetNewPassword = '';
 
+  // Modal: Create New User
+  isCreateUserModalOpen = false;
+  newFullName = '';
+  newUsername = '';
+  newEmail = '';
+  newRole: 'ADMIN' | 'SUPERVISOR' | 'OPERATOR' | 'MAINTENANCE' = 'SUPERVISOR';
+  newShift = 'G1';
+  newDocumentId = '';
+  newPassword = '';
+  createUserError: string | null = null;
+
   get filteredUsers(): UserItem[] {
     return this.users.filter(u => {
       // Shift filter
@@ -87,6 +98,77 @@ export class AdminUsersTabComponent {
   // ==========================================
   // PUNTO 1: GESTIÓN DE USUARIOS Y ACCIONES
   // ==========================================
+
+  openCreateUserModal(): void {
+    this.newFullName = '';
+    this.newUsername = '';
+    this.newEmail = '';
+    this.newRole = 'SUPERVISOR';
+    this.newShift = 'G1';
+    this.newDocumentId = '';
+    this.newPassword = '';
+    this.createUserError = null;
+    this.isCreateUserModalOpen = true;
+  }
+
+  confirmCreateUser(): void {
+    const fullName = this.newFullName.trim();
+    const username = this.newUsername.trim();
+    const email = this.newEmail.trim();
+    const documentId = this.newDocumentId.trim();
+    const password = this.newPassword.trim();
+
+    if (!fullName) {
+      this.createUserError = 'Ingresa el nombre completo del usuario.';
+      return;
+    }
+    if (!username || username.length < 3) {
+      this.createUserError = 'El nombre de usuario debe tener al menos 3 caracteres.';
+      return;
+    }
+    if (password && password.length < 6) {
+      this.createUserError = 'La contraseña inicial debe tener al menos 6 caracteres (o déjala vacía para generar una temporal).';
+      return;
+    }
+
+    this.createUserError = null;
+    this.isSavingUser = true;
+
+    this.http.post<any>(`${getApiBaseUrl()}/admin/users`, {
+      full_name: fullName,
+      username,
+      email: email || undefined,
+      role: this.newRole,
+      shift: this.newShift,
+      document_id: documentId || undefined,
+      password: password || undefined
+    }).subscribe({
+      next: (res) => {
+        this.isSavingUser = false;
+        const created: UserItem | undefined = res?.data;
+        if (created) {
+          this.users = [created, ...this.users];
+          this.syncUserToLocalAndCrew(created);
+        }
+        this.isCreateUserModalOpen = false;
+        this.notify.emit({
+          text: res?.message || `Usuario ${username} (${this.newRole}) creado exitosamente.`,
+          ms: 5000
+        });
+        if (res?.temporaryPassword && created) {
+          this.showIssuedCredentials([{
+            username: created.username,
+            full_name: created.full_name,
+            temporaryPassword: res.temporaryPassword
+          }]);
+        }
+      },
+      error: (err) => {
+        this.isSavingUser = false;
+        this.createUserError = err?.error?.message || 'No se pudo crear el usuario en el servidor.';
+      }
+    });
+  }
 
   openEditUserModal(u: UserItem): void {
     this.selectedUserForEdit = u;

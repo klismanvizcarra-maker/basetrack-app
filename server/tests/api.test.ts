@@ -262,8 +262,9 @@ test('10. GET /api/admin/backup and POST /api/admin/restore should backup and re
   assert.ok(restoreJson.summary);
 });
 
-test('11. Security: Manual user creation is PROHIBITED (403), role-shift and reset-password work on existing users', async () => {
-  // Verify manual creation is strictly prohibited
+test('11. Admin: Create new user with role selection (201), reject duplicate (409) and invalid role (400)', async () => {
+  const uniqueSuffix = Date.now();
+  const createdUsername = `sup_test_${uniqueSuffix}`;
   const createRes = await fetch(`${baseUrl}/admin/users`, {
     method: 'POST',
     headers: {
@@ -271,27 +272,60 @@ test('11. Security: Manual user creation is PROHIBITED (403), role-shift and res
       'Authorization': `Bearer ${authToken}`
     },
     body: JSON.stringify({
-      username: 'forbidden_test_user',
-      full_name: 'TEST PROHIBIDO',
-      email: 'forbidden@basetrack.com',
-      role: 'OPERATOR',
+      username: createdUsername,
+      full_name: 'SUPERVISOR PRUEBA',
+      email: `${createdUsername}@basetrack.com`,
+      role: 'SUPERVISOR',
       shift: 'G1',
       password: 'InitialPassword2026!'
     })
   });
-  assert.strictEqual(createRes.status, 403);
+  assert.strictEqual(createRes.status, 201);
   const createData = await createRes.json() as any;
-  assert.strictEqual(createData.success, false);
+  assert.strictEqual(createData.success, true);
+  assert.strictEqual(createData.data.username, createdUsername);
+  assert.strictEqual(createData.data.role, 'SUPERVISOR');
 
-  // Fetch existing users - should strictly contain only the sole administrator Marckv
+  // Duplicate username should fail with 409
+  const dupRes = await fetch(`${baseUrl}/admin/users`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${authToken}`
+    },
+    body: JSON.stringify({
+      username: createdUsername,
+      full_name: 'DUPLICADO',
+      role: 'ADMIN',
+      shift: 'G1'
+    })
+  });
+  assert.strictEqual(dupRes.status, 409);
+
+  // Invalid role should fail with 400
+  const invalidRoleRes = await fetch(`${baseUrl}/admin/users`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${authToken}`
+    },
+    body: JSON.stringify({
+      username: `invalid_role_${uniqueSuffix}`,
+      full_name: 'ROL INVALIDO',
+      role: 'SUPER_HACKER'
+    })
+  });
+  assert.strictEqual(invalidRoleRes.status, 400);
+
+  // Fetch existing users - verify Marckv and the newly created user exist
   const usersRes = await fetch(`${baseUrl}/admin/users`, {
     headers: { 'Authorization': `Bearer ${authToken}` }
   });
   const usersData = await usersRes.json() as any;
   assert.strictEqual(usersData.success, true);
-  assert.ok(usersData.data.length >= 1);
-  const targetUser = usersData.data[0];
-  assert.strictEqual(targetUser.username, 'Marckv');
+  assert.ok(usersData.data.length >= 2);
+  const targetUser = usersData.data.find((u: any) => u.username === 'Marckv');
+  assert.ok(targetUser, 'Admin Marckv debe existir');
   const targetUserId = targetUser.id;
   const originalShift = targetUser.shift;
   const originalRole = targetUser.role;
